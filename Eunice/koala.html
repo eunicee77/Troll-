@@ -142,7 +142,7 @@ $('hungerRow').style.display = KOALA ? '' : 'none';
 $('owlmask').style.display = A === 'owl' ? 'block' : 'none';
 $('lv').textContent = leaves;
 const ACT = { koala: 'W / open mouth: eat a leaf · Space: climb the tree', rhino: 'W / lean in: see better · S / head down: charge',
-  owl: 'Space / look up: fly · Space / look down: land · W: eat a leaf', bat: 'Space / look up: fly · Space / look down: land · W: eat a leaf' }[A];
+  owl: 'Space / look up: fly · Space / look down: land · W: eat a leaf', bat: 'Space / look up: fly · Space / look down: land · W: eat a leaf · S / tip head to one side: hang upside down (rest, +1 health a second)' }[A];
 $('keys').textContent = '↑ ↓ walk · ← → turn · drag to look · click to open / pick up · ' + ACT;
 $('startTop').innerHTML = KOALA
   ? '<img class="full" src="assets/room4-koala/title.webp" alt="Smellyland. Your home ground! The fog can\'t hurt you. Climb the tree.">'
@@ -583,6 +583,13 @@ function eat() {
   else { P.stun = C.leafFreeze; P.gain = 0; hint('Eucalyptus! You feel dizzy…', 2); }
 }
 TRACK.on('mouth', eat);
+// 12/6 bat: hang upside down to rest (can't move, +1 health a second) — same move as in the upside-down room
+let hanging = false;
+function toggleHang() {
+  if (A !== 'bat' || paused || P.mode !== 'walk') return;
+  hanging = !hanging; hint(hanging ? 'You hang upside down and rest.' : 'You let go and stand up.');
+}
+TRACK.on('tilt', toggleHang);
 let charging = false, chargeHinted = false, shake = 0, clarity = 0.3, flyCool = 0;
 function thump() {           // heavy hoof-step while charging
   if (!waterSound) return;
@@ -602,7 +609,8 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   keys[e.code] = true;
   if (/^Digit[1-4]$/.test(e.code)) FLOW.swap(ROOM, ['rhino', 'owl', 'bat', 'koala'][+e.code.slice(5) - 1]);
-  if (e.code === 'Space') climb();
+  if (e.code === 'Space' && !hanging) climb();
+  if (e.code === 'KeyS' && A === 'bat') toggleHang();
   if (e.code === 'KeyW' && A !== 'rhino') eat();
   if (e.code === 'ArrowDown' && P.mode === 'top' && KOALA) climb();
 });
@@ -648,7 +656,7 @@ function update(dt) {
   if (P.closeT > 0) P.closeT -= dt;
   P.yaw += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * C.turn * dt;
   let moving = false;
-  const canMove = (P.mode === 'walk' || flying()) && P.stun <= 0 && P.closeT <= 0;
+  const canMove = (P.mode === 'walk' || flying()) && P.stun <= 0 && P.closeT <= 0 && !hanging;
   if (canMove) {
     let f = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
     if (charging) f = 1;                                            // charging = running straight ahead
@@ -668,7 +676,7 @@ function update(dt) {
   if (INFO.fly && TRACK.state.ok && TRACK.state.calibrated && !paused) {
     flyCool -= dt;
     const hd = TRACK.state.headDown;
-    if (flyCool <= 0 && ((P.mode === 'walk' && hd < -0.12) || (P.mode === 'top' && hd > 0.12))) { climb(); flyCool = 1.5; }
+    if (flyCool <= 0 && !hanging && ((P.mode === 'walk' && hd < -0.12) || (P.mode === 'top' && hd > 0.12))) { climb(); flyCool = 1.5; }
   }
   // rhino: hold S, or tip your head down, to charge; look up again to stop
   const wasCharging = charging;
@@ -715,7 +723,8 @@ function update(dt) {
   if (fogSound) fogSound.gain.gain.setTargetAtTime(0.02 + 0.13 * fogLevel, waterSound.ctx.currentTime, 0.5);
   if (waterSound) waterSound.gain.gain.setTargetAtTime(0.03 + 0.17 * Math.max(0, 1 - Math.max(0, Math.abs(P.z + 12) - 12) / 10), waterSound.ctx.currentTime, 0.3);
   bridge.rotation.z = Math.sin(t * 0.9) * 0.006;
-  roll += ((onBridge ? Math.sin(t * 0.9) * 0.012 : 0) - roll) * Math.min(1, dt * 3);
+  roll += ((onBridge ? Math.sin(t * 0.9) * 0.012 : 0) + (hanging ? Math.PI : 0) - roll) * Math.min(1, dt * 3);
+  if (hanging && !paused && !dead) hp = Math.min(INFO.hp, hp + dt);
   for (const m of movers) {
     if (m.kind === 'bob') m.o.position.y = m.by + Math.sin(t * 1.2 + m.ph) * 0.02;
     else if (m.kind === 'drift') {
