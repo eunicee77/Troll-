@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Troll · Opening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE  quiet, rainy, hand-made
+   IDEA   a late letter, a lonely station, stickers on a railway underpass
+   PICTURE the drawings themselves fill the 16:9 stage
+   COLOUR grey rain, the drawings' own colours
+   TYPE   Patrick Hand, close to the hand lettering; LAYOUT one stage, hints at the bottom */
+html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:'Patrick Hand',system-ui,sans-serif;}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:#222;user-select:none;-webkit-user-select:none;}
+.scene{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .9s ease;}
+.scene.on{opacity:1;pointer-events:auto;}
+img{-webkit-user-drag:none;}
+.hint{position:absolute;left:0;right:0;bottom:40px;text-align:center;color:#eee;font-size:38px;letter-spacing:1px;opacity:0;transition:opacity .8s;text-shadow:0 2px 6px #000;pointer-events:none;}
+.hint.show{opacity:.92;animation:breathe 2.4s ease-in-out infinite;}
+@keyframes breathe{50%{opacity:.45}}
+canvas.rain{position:absolute;inset:0;pointer-events:none;}
+
+/* 1 envelope */
+#s1{background:radial-gradient(ellipse at 50% 45%,#4a423b 0%,#2a2521 70%,#1b1816 100%);}
+#envWrap{position:absolute;left:566px;top:330px;width:787px;height:455px;cursor:pointer;transition:transform 1.1s cubic-bezier(.5,0,.2,1),opacity 1s;z-index:2;}
+#envWrap.in{animation:drop 1.2s cubic-bezier(.2,.8,.3,1) both;}
+@keyframes drop{from{transform:translateY(-120px) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+#envWrap img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45));}
+#envWrap.down{transform:translateY(330px) rotate(2deg);}
+#envWrap.gone{transform:translateY(700px) rotate(6deg);opacity:0;}
+#postmark{position:absolute;left:570px;top:210px;width:116px;height:116px;pointer-events:none;}
+#ticket{position:absolute;left:614px;top:348px;width:692px;height:420px;transition:transform 1.2s cubic-bezier(.45,0,.2,1);filter:drop-shadow(0 14px 20px rgba(0,0,0,.5));z-index:0;}
+#ticket.out{transform:translateY(-330px) rotate(-3deg);}
+#ticket.front{z-index:5;transform:translateY(-20px) scale(1.18) rotate(-1.5deg);}
+
+/* 2 train triptych */
+#s2{background:linear-gradient(#8f8f8f,#6f6f6f);}
+.panel{position:absolute;filter:drop-shadow(0 10px 16px rgba(0,0,0,.35));}
+#pLeft{left:0;top:89px;width:723px;opacity:0;transform:translateX(-80px) rotate(-1.5deg);transition:all 1s cubic-bezier(.2,.8,.3,1);z-index:2;}
+#pLeft.show{opacity:1;transform:none;}
+#pBar{left:599px;top:450px;width:693px;clip-path:inset(0 100% 0 0);transition:clip-path 1s cubic-bezier(.6,0,.4,1);z-index:1;filter:none;}
+#pBar.show{clip-path:inset(0 0 0 0);}
+#pRight{left:1288px;top:80px;width:632px;clip-path:inset(0 100% 0 0);transition:clip-path 1.1s cubic-bezier(.4,0,.2,1);z-index:1;}
+#pRight.show{clip-path:inset(-40px -40px -40px 0);}
+#pMid{left:340px;top:60px;width:1240px;opacity:0;transform:scale(.2) rotate(-2deg);transform-origin:50% 100%;transition:transform 1.6s cubic-bezier(.2,.9,.3,1.05),opacity .8s;filter:drop-shadow(0 30px 40px rgba(0,0,0,.6));z-index:5;}
+#dim2{position:absolute;inset:0;background:#000;opacity:0;transition:opacity 1s;z-index:3;pointer-events:none}
+#dim2.show{opacity:.45}
+#steps{position:absolute;inset:0;z-index:4;pointer-events:none}
+#steps svg{position:absolute;width:58px;height:126px;opacity:0;transition:opacity .35s}
+#steps svg.on{opacity:.85}
+#pMid.show{opacity:1;transform:none;}
+
+/* 3 underpass */
+#h3{bottom:auto;top:40px}
+#s3 .bg{position:absolute;inset:0;width:1920px;height:1080px;}
+.stk{position:absolute;pointer-events:none;}
+.hit{position:absolute;cursor:grab;touch-action:none;}
+.hit.dragging{cursor:grabbing;}
+.stk.flying{transition:transform 1.1s cubic-bezier(.3,0,.6,1),opacity 1.1s;}
+.glue{position:absolute;pointer-events:none;opacity:0;transition:opacity .3s;mix-blend-mode:screen;}
+#hand{position:absolute;left:0;bottom:0;width:1920px;pointer-events:none;transition:transform .6s cubic-bezier(.4,0,.2,1);}
+#hand.down{transform:translateY(560px);}
+#end{position:absolute;inset:0;background:#111;color:#eee;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:44px;z-index:50;text-align:center}
+#end small{font-size:28px;opacity:.75;max-width:1100px}
+#end button{font:inherit;font-size:30px;padding:10px 34px;border-radius:40px;border:2px solid #fff;background:none;color:#fff;cursor:pointer}
+#paws{position:absolute;left:0;bottom:0;width:1920px;pointer-events:none;transform:translateY(560px);transition:transform .8s cubic-bezier(.2,.8,.3,1);}
+#paws.up{transform:none;animation:bob 2.6s ease-in-out .8s infinite;}
+@keyframes bob{50%{transform:translateY(10px)}}
+#banner{position:absolute;left:300px;right:0;top:110px;text-align:center;color:#fff;font-size:64px;text-shadow:0 3px 10px #000;opacity:0;transform:translateY(20px);transition:all .8s;pointer-events:none;}
+#banner.show{opacity:1;transform:none;}
+#banner small{display:block;font-size:28px;margin-top:6px;opacity:.85}
+#btns{position:absolute;left:300px;right:0;top:290px;display:flex;gap:24px;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s;}
+#btns.show{opacity:1;pointer-events:auto;}
+#btns button{font:inherit;font-size:34px;padding:12px 38px;border-radius:40px;border:2px solid #fff;background:rgba(0,0,0,.5);color:#fff;cursor:pointer;}
+#btns button:hover,#btns button:focus-visible{background:rgba(0,0,0,.8);outline:none}
+#btns #enter{background:#fff;color:#222}
+#btns #enter:hover{background:#ddd}
+
+#tools{position:fixed;left:12px;bottom:12px;z-index:99;display:flex;gap:6px;flex-wrap:wrap}
+#tools button{font:inherit;background:rgba(255,255,255,.12);color:#ddd;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 14px;font-size:17px;cursor:pointer;}
+#tools button:hover{background:rgba(255,255,255,.25)}
+</style>
+</head>
+<body>
+<div id="tools">
+  <button data-go="1">↺ Start over</button>
+  <button data-go="2">Station</button>
+  <button data-go="3">Stickers</button>
+  <button onclick="location.href='bat.html'">Bat room</button>
+  <button onclick="location.href='koala.html'">Koala room</button>
+  <button id="snd">Sound: on</button>
+</div>
+
+<div id="stage">
+  <section class="scene" id="s1">
+    <img id="ticket" src="assets/opening/ticket.webp" alt="An old train ticket">
+    <div id="envWrap">
+      <img src="assets/opening/envelope.webp" alt="An envelope">
+      <canvas id="postmark" width="232" height="232"></canvas>
+    </div>
+    <div class="hint" id="h1">Click the envelope</div>
+  </section>
+
+  <section class="scene" id="s2">
+    <canvas class="rain" id="rain2" width="1920" height="1080"></canvas>
+    <img class="panel" id="pBar" src="assets/opening/bar.webp" alt="">
+    <img class="panel" id="pRight" src="assets/opening/door_open.webp" alt="Train doors open">
+    <img class="panel" id="pLeft" src="assets/opening/door_closed.webp" alt="Train doors closed">
+    <div id="steps"></div>
+    <div id="dim2"></div>
+    <img class="panel" id="pMid" src="assets/opening/exit_scroll.webp" alt="Berrylands station exit">
+    <div class="hint" id="h2">Click to continue</div>
+  </section>
+
+  <section class="scene" id="s3">
+    <img class="bg" id="bg3" src="assets/opening/underpass.webp" alt="The bridge underpass">
+    <div id="stickers"></div>
+    <canvas class="rain" id="rain3" width="1920" height="1080"></canvas>
+    <div id="hits"></div>
+    <img id="paws" src="assets/animals/paws-koala.webp" alt="">
+    <img id="hand" src="assets/animals/paws-human.webp" alt="">
+    <div id="banner"></div>
+    <div id="btns"><button id="again">Pick again</button><button id="enter">Enter the underpass →</button></div>
+    <div class="hint" id="h3">Peel off a sticker to choose your animal</div>
+  </section>
+  <div id="end">The stones are getting heavy in your pocket…<small>You cleared both rooms. The last room, the frame shop, is still being built.</small><button id="endBtn">Play again</button></div>
+</div>
+
+<script src="js/flow.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+let SCALE=1;
+function fit(){SCALE=Math.min(innerWidth/1920,innerHeight/1080);const ox=(innerWidth-1920*SCALE)/2,oy=(innerHeight-1080*SCALE)/2;stage.style.transform=`translate(${ox}px,${oy}px) scale(${SCALE})`;}
+addEventListener('resize',fit);fit();
+
+/* ---------- sound (synthesised placeholders) ---------- */
+let AC=null,soundOn=true,tearGain=null;
+function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+function noiseBuf(sec){const a=ac(),b=a.createBuffer(1,a.sampleRate*sec,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b;}
+function startTear(){if(tearGain||!soundOn)return;const a=ac(),src=a.createBufferSource();src.buffer=noiseBuf(2);src.loop=true;
+  const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.7;tearGain=a.createGain();tearGain.gain.value=0;
+  src.connect(f).connect(tearGain).connect(a.destination);src.start();tearGain._src=src;}
+function tearLevel(v){if(tearGain)tearGain.gain.setTargetAtTime(Math.min(.5,v),ac().currentTime,.03);}
+function stopTear(){if(!tearGain)return;const g=tearGain;tearGain=null;g.gain.setTargetAtTime(0,ac().currentTime,.05);setTimeout(()=>g._src.stop(),400);}
+function blip(type){if(!soundOn)return;const a=ac(),t=a.currentTime;
+  const noise=(dur,ft,fq,peak,att)=>{const s=a.createBufferSource();s.buffer=noiseBuf(dur);const f=a.createBiquadFilter();f.type=ft;f.frequency.value=fq;const g=a.createGain();g.gain.setValueAtTime(att?0:peak,t);if(att)g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(.001,t+dur-.05);s.connect(f).connect(g).connect(a.destination);s.start();};
+  if(type==='paper'){noise(.9,'bandpass',650,.09,.25);noise(.5,'lowpass',300,.06,.05);}
+  if(type==='step'){noise(.18,'lowpass',700,.35,0);}
+  if(type==='echo'){[0,.28,.56].forEach((d,i)=>{const s=a.createBufferSource();s.buffer=noiseBuf(.2);const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=600-i*150;const g=a.createGain();g.gain.setValueAtTime(.3/(i*1.8+1),t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.18);s.connect(f).connect(g).connect(a.destination);s.start(t+d);});}
+  if(type==='snap')noise(.25,'bandpass',3500,.5,0);
+  if(type==='door'){const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(660,t+.25);g.gain.setValueAtTime(.08,t);g.gain.setValueAtTime(.08,t+.5);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g).connect(a.destination);o.start();o.stop(t+.65);}
+  if(type==='chime2')[[659,0],[523,.5]].forEach(([fq,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=fq;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.14,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+1.1);o.connect(g).connect(a.destination);o.start(t+d);o.stop(t+d+1.2);});
+  if(type==='chime')[523,659,784].forEach((fq,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=fq;g.gain.setValueAtTime(0,t+i*.12);g.gain.linearRampToValueAtTime(.12,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.12+.9);o.connect(g).connect(a.destination);o.start(t+i*.12);o.stop(t+i*.12+1);});
+}
+/* station announcement: plays assets/opening/announce.mp3 if you add one, otherwise a chime + a British voice */
+function announce(){if(!soundOn)return;
+  const a=new Audio('assets/opening/announce.mp3');
+  a.play().catch(()=>{blip('chime2');
+    setTimeout(()=>{try{const u=new SpeechSynthesisUtterance('This is Berrylands. Berrylands.');u.lang='en-GB';u.rate=.92;u.pitch=1;
+      const v=speechSynthesis.getVoices().find(v=>v.lang==='en-GB');if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}},1300);});}
+$('snd').onclick=e=>{soundOn=!soundOn;e.target.textContent='Sound: '+(soundOn?'on':'off');};
+
+/* ---------- rain: same slant as the drawings (falls down and to the right) ---------- */
+const SLANT=.29;
+function makeRain(cv,alpha){const c=cv.getContext('2d');const drops=[...Array(140)].map(()=>({x:Math.random()*2100-300,y:Math.random()*1080,l:20+Math.random()*40,v:18+Math.random()*14}));
+  (function loop(){if(cv.closest('.scene').classList.contains('on')){c.clearRect(0,0,1920,1080);c.strokeStyle=`rgba(255,255,255,${alpha})`;c.lineWidth=1.6;c.beginPath();
+    for(const d of drops){c.moveTo(d.x,d.y);c.lineTo(d.x+d.l*SLANT,d.y+d.l);d.y+=d.v;d.x+=d.v*SLANT;if(d.y>1100){d.y=-50;d.x=Math.random()*2200-300;}}c.stroke();}
+    requestAnimationFrame(loop);})();}
+makeRain($('rain2'),.22);makeRain($('rain3'),.16);
+
+/* ---------- scenes ---------- */
+let timers=[];
+const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+function go(n){timers.forEach(clearTimeout);timers=[];
+  document.querySelectorAll('.scene').forEach(s=>s.classList.toggle('on',s.id==='s'+n));
+  document.querySelectorAll('.hint').forEach(h=>h.classList.remove('show'));
+  ({1:enter1,2:enter2,3:enter3})[n]();}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+
+/* 1 — postmark date = yesterday ("posted yesterday, arrived today") */
+function drawPostmark(){
+  const MM=['JA','FE','MR','AP','MY','JE','JY','AU','SE','OC','NO','DE'];
+  const d=new Date();d.setDate(d.getDate()-1);
+  const txt=String(d.getDate()).padStart(2,'0')+'. '+MM[d.getMonth()]+' '+String(d.getFullYear()).slice(-2);
+  const c=$('postmark').getContext('2d');c.clearRect(0,0,232,232);
+  c.fillStyle='rgba(60,60,66,.85)';c.textAlign='center';c.textBaseline='middle';c.filter='blur(.6px)';
+  c.font='bold 26px "Courier New",monospace';c.fillText('A',116,72);
+  c.font='bold 34px "Courier New",monospace';let x=116-c.measureText(txt).width/2;
+  for(const ch of txt){const w=c.measureText(ch).width;c.globalAlpha=.55+Math.random()*.45;c.fillText(ch,x+w/2,118);x+=w;}
+  c.globalAlpha=.8;c.font='bold 18px "Courier New",monospace';c.fillText('Post Office',116,160);c.globalAlpha=1;c.filter='none';
+}
+let s1step=0;
+function enter1(){s1step=0;drawPostmark();const env=$('envWrap'),tk=$('ticket');
+  env.className='';tk.className='';void env.offsetWidth;env.classList.add('in');$('h1').textContent='Click the envelope';
+  later(()=>$('h1').classList.add('show'),1400);}
+$('s1').addEventListener('click',()=>{const env=$('envWrap'),tk=$('ticket'),h=$('h1');
+  if(s1step===0){s1step=1;h.classList.remove('show');blip('paper');env.classList.remove('in');env.classList.add('down');
+    later(()=>tk.classList.add('out'),250);
+    later(()=>{tk.classList.add('front');env.classList.add('gone');},1500);
+    later(()=>{h.textContent='Click to continue';h.classList.add('show');s1step=2;},2800);
+  }else if(s1step===2){s1step=3;go(2);}});
+
+/* 2 — doors closed, doors open, a few footsteps to the middle, then the exit scroll opens up big */
+// footsteps from the open train door to the middle; the last one lands right under the street scroll
+const STEP_PATH=[[1470,1035],[1395,1022],[1318,1008],[1240,995],[1162,982],[1085,968],[1015,955],[960,945]];
+const STEP_MS=780;
+function shoe(x,y,left,k,ang){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 44 96');
+  svg.innerHTML='<path d="M22 4c10 0 16 10 16 24s-5 22-6 30c-1 6-4 9-10 9s-9-3-10-9C11 50 6 42 6 28S12 4 22 4z" fill="#1d1d1d"/><ellipse cx="22" cy="82" rx="10" ry="11" fill="#1d1d1d"/>';
+  const side=left?-1:1, off=14, r=ang*Math.PI/180;
+  svg.style.left=(x-29+side*off*Math.cos(r))+'px';svg.style.top=(y-63+side*off*Math.sin(r))+'px';
+  svg.style.transform=`rotate(${ang}deg) scale(${k})${left?' scaleX(-1)':''}`;return svg;}
+function enter2(){['pLeft','pBar','pRight','pMid','dim2'].forEach(id=>$(id).classList.remove('show'));$('steps').innerHTML='';
+  later(()=>{$('pLeft').classList.add('show');blip('paper');},500);
+  later(()=>$('pBar').classList.add('show'),1700);
+  later(()=>{$('pRight').classList.add('show');blip('door');},2550);
+  later(announce,3000);
+  STEP_PATH.forEach(([x,y],i)=>later(()=>{
+    const [nx,ny]=STEP_PATH[Math.min(i+1,STEP_PATH.length-1)],[px,py]=STEP_PATH[Math.max(i-1,0)];
+    const ang=Math.atan2(nx-px,-(ny-py))*180/Math.PI;           // toe points the way you walk
+    const el=shoe(x,y,i%2===0,.8-i*.03,ang);$('steps').append(el);requestAnimationFrame(()=>el.classList.add('on'));blip('step');},4800+i*STEP_MS));
+  const t=4800+STEP_PATH.length*STEP_MS+500;
+  later(()=>{$('dim2').classList.add('show');$('pMid').classList.add('show');blip('paper');},t);
+  later(()=>$('h2').classList.add('show'),t+1500);}
+$('s2').addEventListener('click',()=>{if($('pMid').classList.contains('show'))go(3);});
+
+/* 3 — stickers. Each sticker sits on its wall: an affine matrix follows the brick lines
+   (ax = angle of the brick rows, ay = lean of the vertical joints, sx = squash). */
+const STICKERS=[
+  {id:'bat',  name:'Bat',   paw:'Bat wings',   src:'assets/animals/head-bat.webp',   cx:150, cy:600, w:250, ax:-9, ay:6, sx:.86},
+  {id:'owl',  name:'Owl',   paw:'Owl wings',   src:'assets/animals/head-owl.webp',   cx:372, cy:528, w:178, ax:-8, ay:6, sx:.86},
+  {id:'koala',name:'Koala', paw:'Koala paws',  src:'assets/animals/head-koala.webp', cx:1535,cy:535, w:192, ax:5,  ay:-1,sx:.92},
+  {id:'rhino',name:'Rhino', paw:'Rhino hooves',src:'assets/animals/head-rhino.webp', cx:1778,cy:578, w:186, ax:6,  ay:-1,sx:.92},
+];
+const MASKS={"bat":{"c":48,"r":30,"m":"000000000001111000000000000001111100000000000000000000001111111111111111111111111110000000000000000000001111111111111111111111111111000000000000000000001111111111111111111111111111000000000000000000001111111111111111111111111111000000000000000000001111111111111111111111111111000000000000000000000111111111111111111111111111000000000000000000000011111111111111111111111110000000000000000000000001111111111111111111111110000000000000000000000001111111111111111111111100000000000000000000000000111111111111111111111000000000000000000000111000111111111111111111100000000000000000000001111110111111111111111111100000000000000000000001111111111111111111111111000000001100000000000011111111111111111111111111111111111110000000000111111111111111111111111111111111111111000000000111111111111111111111111111111111111111100000001111111111111111111111111111111111111111110000001111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111100011111111111111111111111111111111111111111111110011111111111111011111111111111111111111111111110011111111111110011111111111110111111111111111110111111111000000001111111111100000000111111111111111000000000000001111111111100000000000000000000000000000000000001111111111100000000000000000000000000000000000001111111111100000000000000000000000000000000000001111111111100000000000000000000000000000000000001111101111000000000000000000000000000000000000000110000000000000000000000000000"},"owl":{"c":48,"r":70,"m":"000000000000000000001111000000000000000000000000000000000000000000111111100000000000000000000000000000000000000001111111100000000000000000110000000000000000000001111111110111111000000011111000000000000000000011111111111111111111000111111100000000000000000011111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111100000000000000000111111111111111111111111111111100000000000000000111111111111111111111111111111000000000000000001111111111111111111111111111111000000000000000001111111111111111111111111111111000000000000000001111111111111111111111111111111000000000000000011111111111111111111111111111111000000000000000011111111111111111111111111111111000000000000000111111111111111111111111111111111100000000000011111111111111111111111111111111111100000000000111111111111111111111111111111111111000000000001111111111111111111111111111111111111000000000011111111111111111111111111111111111111000000000011111111111111111111111111111111111111100000000111111111111111111111111111111111111111100000011111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111100011111111111111111111111111111111111111111111100111111111111111111111111111111111111111111111100111111111111111111111111111111111111111111111110111111111111111111111111111111111111111111111110111111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110001111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111100000000000111111111111111111111111111111111111100000000000111111111111111111111111111111111111000000000000011111111111111111111111111111111111000000000000001111111111111111111111111111111111000000000000000111111111111111111111111111111110000000000000000011111111111111111111111111111100000000000000000001111111111111111111111111111100000000000000000001111111111111111111111111111000000000000000000000111111111111111111111111110000000000000000000000011111111111111111111111110000000000000000000000011111111111111111111111111000000000000000000000001111111111111111111111111100000000000000000000000111111111111111111111111110000000000000000000000111111111111111111111111111000000000000000000000011111111111111111111111111110000000000000000000001111111111111111111111111111000000000000000000000111111111111111111111111111100000000000000000000011111111111111111111111111110000000000000000000001111111111111111111111111111000000000000000000000111111111111111111111111111000000000000000000000011111111111111111111111111000000000000000000000001111111111111111111111111000000000000000000000000111111111111111111111110000000000000000000000000011111111111111111111100000000000000000000000000001111111111111111110000000000000000000000000000000011111111111111000000000000000000000000000000000001111111000000000000"},"koala":{"c":48,"r":45,"m":"000000000000000000000000000000000011111000000000000000000000000000000000000000000111111100000000000000000000000000000001111111111111111111000000000000000000000000001111111111111111111111100000000000000001111111111111111111111111111111110000000000000111111111111111111111111111111111111000000000001111111111111111111111111111111111111100000000011111111111111111111111111111111111111100000000111111111111111111111111111111111111111110000000111111111111111111111111111111111111111111000001111111111111111111111111111111111111111111000001111111111111111111111111111111111111111111000001111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111000011111111111111111111111111111111111111111110000011111111111111111111111111111111111111111100000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000001111111111111111111111111111111111111110000000011111111111111111111111111111111111111110000000111111111111111111111111111111111111111100000001111111111111111111111111111111111111111100000001111111111111111111111111111111111111111100000011111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000011111111111111111111111111111111111111111100000001111111111111111111111111111111111111111100000000111111111111111111111111111111111111111000000000001111111111111111111111111111111111110000000000000001111111111111111111111111111111110000000000000000000001111111111111111111111111100000000000000000000000001111111111111111111111000000000000000000000000000011111111111111111000000000000000000000000000000000111111110000000000000000000"},"rhino":{"c":48,"r":59,"m":"000000000000000000000000000000000000011100000000000000000111110000001111111110000001111111000000000000001111111101111111111111110011111111100000000000011111111111111111111111111111111111100000000000011111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111100000000000011111111111111111111111111111111111100000000000011111111111111111111111111111111111000000000000011111111111111111111111111111111110000000000000111111111111111111111111111111111111000000000001111111111111111111111111111111111111100000000001111111111111111111111111111111111111100000000011111111111111111111111111111111111111110000000011111111111111111111111111111111111111111000000111111111111111111111111111111111111111111000000111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110001111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111100000000001111111111111111111111111111111111111100000000001111111111111111111111111111111111111000000000000111111111111111111111111111111111110000000000000011111111111111111111111111111111000000000000000000111111111111100000011111111100000000000000000000011111111111000000000000000000000000000000000000000001111000000000000000000000000000000"}};
+const PEEL_DONE=.5;
+let chosen=null;
+const bg=$('bg3');
+
+function enter3(){chosen=null;$('stickers').innerHTML='';$('hits').innerHTML='';
+  $('hand').classList.remove('down');
+  $('paws').classList.remove('up');$('banner').classList.remove('show');$('btns').classList.remove('show');
+  const start=()=>STICKERS.forEach(makeSticker);
+  bg.complete?start():bg.onload=start;
+  const h=$('h3');h.textContent='My footsteps are echoing back at me…';
+  later(()=>{blip('echo');h.classList.add('show');},700);
+  later(()=>h.classList.remove('show'),3600);
+  later(()=>{h.textContent='Peel off a sticker to choose your animal';h.classList.add('show');},4400);}
+
+function wallMatrix(S){const r=Math.PI/180,a=S.ax*r,b=S.ay*r;
+  return new DOMMatrix([S.sx*Math.cos(a),S.sx*Math.sin(a),Math.sin(b),Math.cos(b),0,0]);}
+
+function makeSticker(S){
+  const img=new Image();img.src=S.src;
+  img.onload=()=>{
+    const w=S.w,h=w*img.height/img.width,diag=Math.hypot(w,h),pad=diag*1.5,CW=w+pad*2,CH=h+pad*2,R=2;
+    const M=wallMatrix(S),Mi=M.inverse(),css=`matrix(${M.a},${M.b},${M.c},${M.d},0,0)`;
+    // stage coords → sticker local coords, for sampling the wall under the sticker
+    const toLocalT=new DOMMatrix().scale(R).translate(w/2,h/2).multiply(Mi).translate(-S.cx,-S.cy);
+    const mk=()=>{const c=document.createElement('canvas');c.width=w*R;c.height=h*R;return c;};
+    // wall texture seen through the paper: lightened wall, multiplied onto the sticker
+    const wallLayer=k=>{const t=mk(),tc=t.getContext('2d');tc.fillStyle='#fff';tc.fillRect(0,0,t.width,t.height);
+      tc.globalAlpha=k;tc.setTransform(toLocalT);tc.drawImage(bg,0,0);return t;};
+    const shape=(fill,k)=>{const c=mk(),x=c.getContext('2d');x.scale(R,R);
+      if(fill){x.drawImage(img,0,0,w,h);x.globalCompositeOperation='source-in';x.fillStyle=fill;x.fillRect(0,0,w,h);}
+      else{x.filter='saturate(.85) contrast(.95)';x.drawImage(img,0,0,w,h);x.filter='none';}
+      x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='multiply';x.drawImage(wallLayer(k),0,0);
+      x.globalCompositeOperation='destination-in';x.drawImage(img,0,0,c.width,c.height);return c;};
+    const face=shape(null,.42), back=shape('#f2efe8',.28);
+    const glue=document.createElement('canvas');glue.className='glue';glue.width=w*R;glue.height=h*R;
+    {const g=glue.getContext('2d');g.drawImage(img,0,0,w*R,h*R);g.globalCompositeOperation='source-in';g.fillStyle='rgba(255,250,235,.22)';g.fillRect(0,0,w*R,h*R);}
+    const place=(el,W,H)=>Object.assign(el.style,{left:(S.cx-W/2)+'px',top:(S.cy-H/2)+'px',width:W+'px',height:H+'px',transform:css});
+    place(glue,w,h);
+    const cv=document.createElement('canvas');cv.className='stk';cv.width=CW*R;cv.height=CH*R;place(cv,CW,CH);
+    const hit=document.createElement('div');hit.className='hit';place(hit,w,h);
+    $('stickers').append(glue,cv);$('hits').append(hit);
+    const ctx=cv.getContext('2d');
+    const corners=[[0,0],[w,0],[0,h],[w,h]];
+    let C=null,P=null,dragging=false,anim=0,done=false,last=null,off=null;
+
+    function hitAlpha(x,y){ // precomputed mask, so it works from any folder or server
+      if(x<0||y<0||x>w||y>h)return false;const K=MASKS[S.id];
+      const cx=Math.min(K.c-1,Math.floor(x/w*K.c)),cy=Math.min(K.r-1,Math.floor(y/h*K.r));
+      for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=cx+i,Y=cy+j;if(X>=0&&Y>=0&&X<K.c&&Y<K.r&&K.m[Y*K.c+X]==='1')return true;}return false;}
+    function toLocal(e){const r=stage.getBoundingClientRect();
+      const sx=(e.clientX-r.left)/SCALE-S.cx,sy=(e.clientY-r.top)/SCALE-S.cy;const p=Mi.transformPoint(new DOMPoint(sx,sy));return [p.x+w/2,p.y+h/2];}
+
+    function draw(){
+      ctx.setTransform(R,0,0,R,pad*R,pad*R);ctx.clearRect(-pad,-pad,CW,CH);
+      const sh=(b,x,y,a)=>{ctx.shadowColor=`rgba(0,0,0,${a})`;ctx.shadowBlur=b;ctx.shadowOffsetX=x;ctx.shadowOffsetY=y;};
+      if(!C||!P||Math.hypot(P[0]-C[0],P[1]-C[1])<1){sh(2,0,1,.18);ctx.drawImage(face,0,0,w,h);return;}
+      const dx=P[0]-C[0],dy=P[1]-C[1],L=Math.hypot(dx,dy),nx=dx/L,ny=dy/L,Mx=(C[0]+P[0])/2,My=(C[1]+P[1])/2,md=Mx*nx+My*ny,tx=-ny,ty=nx,B=4000;
+      const half=s=>{ctx.beginPath();ctx.moveTo(Mx+tx*B,My+ty*B);ctx.lineTo(Mx-tx*B,My-ty*B);ctx.lineTo(Mx-tx*B+s*nx*B,My-ty*B+s*ny*B);ctx.lineTo(Mx+tx*B+s*nx*B,My+ty*B+s*ny*B);ctx.closePath();};
+      ctx.save();half(1);ctx.clip();sh(2,0,1,.18);ctx.drawImage(face,0,0,w,h);ctx.restore();
+      ctx.save();ctx.transform(1-2*nx*nx,-2*nx*ny,-2*nx*ny,1-2*ny*ny,2*md*nx,2*md*ny);half(-1);ctx.clip();
+      sh(12,-nx*5,-ny*5+4,.32);ctx.drawImage(back,0,0,w,h);ctx.restore();
+    }
+    draw();
+    const progress=()=>C&&P?Math.hypot(P[0]-C[0],P[1]-C[1])/diag:0;
+
+    hit.addEventListener('pointerdown',e=>{
+      if(done||chosen)return;const p=toLocal(e);if(!hitAlpha(p[0],p[1]))return;
+      e.preventDefault();hit.setPointerCapture(e.pointerId);cancelAnimationFrame(anim);
+      C=corners.reduce((b,c)=>Math.hypot(c[0]-p[0],c[1]-p[1])<Math.hypot(b[0]-p[0],b[1]-p[1])?c:b);
+      off=[p[0]-C[0],p[1]-C[1]];P=[C[0]+off[0]*.15,C[1]+off[1]*.15];
+      dragging=true;hit.classList.add('dragging');glue.style.opacity=1;cv.style.zIndex=10;
+      last=[e.clientX,e.clientY,performance.now()];startTear();blip('snap');draw();});
+    hit.addEventListener('pointermove',e=>{if(!dragging)return;const p=toLocal(e);
+      P=[p[0]-off[0]*.85,p[1]-off[1]*.85];const vx=P[0]-C[0],vy=P[1]-C[1],L=Math.hypot(vx,vy),mx=diag*1.25;if(L>mx)P=[C[0]+vx/L*mx,C[1]+vy/L*mx];draw();
+      const now=performance.now();tearLevel(Math.hypot(e.clientX-last[0],e.clientY-last[1])/Math.max(1,now-last[2])*.35);last=[e.clientX,e.clientY,now];});
+    const up=()=>{if(!dragging)return;dragging=false;hit.classList.remove('dragging');stopTear();
+      if(progress()>=PEEL_DONE&&!chosen)flyAway();else snapBack();};
+    hit.addEventListener('pointerup',up);hit.addEventListener('pointercancel',up);
+
+    function snapBack(){const f=P.slice(),t0=performance.now();
+      (function step(t){const k=Math.min(1,(t-t0)/380),e=1-Math.pow(1-k,3);P=[f[0]+(C[0]-f[0])*e,f[1]+(C[1]-f[1])*e];draw();
+        if(k<1)anim=requestAnimationFrame(step);else{C=P=null;draw();glue.style.opacity=0;cv.style.zIndex='';blip('snap');}})(t0);}
+    function flyAway(){done=true;chosen=S;hit.remove();blip('paper');
+      const dx=P[0]-C[0],dy=P[1]-C[1],L=Math.hypot(dx,dy)||1,f=P.slice(),to=[C[0]+dx/L*diag*1.25,C[1]+dy/L*diag*1.25],t0=performance.now();
+      (function step(t){const k=Math.min(1,(t-t0)/300);P=[f[0]+(to[0]-f[0])*k,f[1]+(to[1]-f[1])*k];draw();
+        if(k<1)anim=requestAnimationFrame(step);
+        else{cv.classList.add('flying');const a=Math.atan2(dy,dx);
+          requestAnimationFrame(()=>{cv.style.transform=`translate(${Math.cos(a)*700}px,${Math.sin(a)*700-300}px) ${css} rotate(${dx>0?160:-160}deg) scale(.5)`;cv.style.opacity=0;});
+          later(()=>{glue.style.transition='opacity 1.2s';glue.style.opacity=.7;},300);
+          becomeAnimal(S);}})(t0);}
+  };
+}
+
+function becomeAnimal(S){
+  $('h3').classList.remove('show');
+  later(()=>$('hand').classList.add('down'),300);
+  later(()=>{blip('chime');$('paws').src=FLOW.ANIMALS[S.id].paws;$('paws').classList.add('up');},1000);
+  later(()=>{$('banner').innerHTML=`You got the ${S.name}'s powers`;$('banner').classList.add('show');},1400);
+  later(()=>$('btns').classList.add('show'),2200);
+}
+$('again').onclick=()=>go(3);
+$('enter').onclick=()=>{const id=chosen.id;document.body.style.transition='opacity .8s';document.body.style.opacity=0;setTimeout(()=>FLOW.start(id),800);};
+$('endBtn').onclick=()=>{location.hash='';$('end').style.display='none';go(1);};
+
+addEventListener('pointerdown',()=>ac(),{once:true});
+if(location.hash==='#end')$('end').style.display='flex';
+go(1);
+}
+</script>
+</body>
+</html>

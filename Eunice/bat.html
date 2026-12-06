@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troll · Upside-down room</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:system-ui,sans-serif}
+  canvas{display:block}
+  #pulse{position:fixed;inset:0;pointer-events:none;background:#ff6a7a;mix-blend-mode:multiply;opacity:0}
+  #redEdge{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(120,0,10,0) var(--in,55%),rgba(140,0,12,.28) calc(var(--in,55%) + 22%),rgba(80,0,8,.55) 100%)}
+  #hands{position:fixed;left:0;right:0;bottom:0;width:100%;pointer-events:none;display:none}
+  #ink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+  #hud{position:fixed;left:12px;top:10px;display:flex;gap:10px;align-items:center;color:#fff;text-shadow:0 1px 2px #000;font-size:15px}
+  #icon{width:84px;pointer-events:none;filter:drop-shadow(0 2px 3px #0008)}
+  #hpbar{width:clamp(110px,22vw,240px);height:14px;border-radius:8px;background:#0006;overflow:hidden;margin-top:4px}
+  #hp{height:100%;width:100%;background:#b3201c;transition:width .2s}
+  #owlmask{position:fixed;inset:0;pointer-events:none;display:none;background:linear-gradient(90deg,#000 0,#000a 14%,#0000 30%,#0000 70%,#000a 86%,#000 100%)}
+  #black{position:fixed;inset:0;background:#000;color:#eee;display:flex;align-items:center;justify-content:center;font-size:26px;opacity:0;pointer-events:none;transition:opacity 1.2s}
+  #help{position:fixed;left:12px;bottom:12px;color:#eee;background:rgba(0,0,0,.55);padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.7;max-width:320px}
+  #help b{color:#fff}
+  .tag{position:fixed;right:12px;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:8px;font-size:14px}
+  #mode{top:12px}#stones{top:52px}
+  #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.6);padding:10px 16px;border-radius:8px;font-size:16px;opacity:0;transition:opacity .4s;pointer-events:none}
+  #letter{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,4,.78);cursor:pointer}
+  #letter img{width:min(70vw,640px);transform:rotate(-2deg);box-shadow:0 18px 50px rgba(0,0,0,.6)}
+  #letter p{position:absolute;bottom:8vh;margin:0;color:#ccc;font-size:14px}
+  #reveal{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);background:#fffe;color:#222;border-radius:18px;padding:14px 24px;text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;font-size:20px}
+  #reveal.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #reveal img{height:110px;display:block;margin:0 auto 6px}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:16px}
+</style>
+</head>
+<body>
+<div id="fileWarn" style="display:none;position:fixed;inset:0;z-index:99;background:#111e;color:#fff;font:20px/1.5 system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;padding:24px">
+<div style="max-width:640px">This page was opened straight from a folder (file://), so the browser won't load the pictures into the 3D room.<br><br>Open it with <b>VS Code → right-click index.html → Open with Live Server</b>, or from GitHub Pages.<br><br><span style="opacity:.75">这个页面是直接双击打开的，浏览器不允许 3D 房间读取图片。请用 VS Code 的 Live Server 打开 index.html。</span></div></div>
+<script>if (location.protocol === 'file:') document.getElementById('fileWarn').style.display = 'flex';</script>
+<div id="loading">Loading…</div>
+<div id="pulse"></div>
+<div id="redEdge"></div>
+<div id="owlmask"></div>
+<img id="hands" alt="">
+<canvas id="ink"></canvas>
+<div id="hud"><img id="icon" alt=""><div><div id="aname"></div><div id="hpbar"><div id="hp"></div></div><div id="lvrow" style="margin-top:4px"></div></div></div>
+<div id="help">
+  <b>Upside-down room</b><br>
+  ↑ ↓ walk · ← → turn<br>
+  <b>Click</b> a box or stone up close to open / pick up<br>
+  <span id="helpW"></span><br>
+  Ink on the screen: hold the mouse and rub it off<br>
+  <button id="camBtn" style="font:inherit;margin:4px 0;padding:2px 10px;border-radius:6px;border:1px solid #fff8;background:#0006;color:#fff;cursor:pointer">Use camera</button> <span id="camMsg" style="opacity:.8"></span><br>
+  <span style="opacity:.7">Test keys: 1 rhino · 2 owl · 3 bat · 4 koala · E ink · D camera numbers · H hide</span>
+</div>
+<div id="mode" class="tag"></div>
+<div id="stones" class="tag">Stones 0 / 5</div>
+<div id="toast"></div>
+<div id="reveal"><img id="revealImg" alt=""><span id="revealTxt"></span></div>
+<div id="black">You blacked out. Try this room again.</div>
+<div id="letter"><img src="assets/room3-upside/note.png" alt="note"><p>Click to close</p></div>
+
+<script src="js/flow.js"></script>
+<script src="js/tracking.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const ROOM = FLOW.here('bat', 'bat'), ANIMAL = ROOM.animal, INFO = ROOM.info;
+// per animal in this room: blood-rush damage per second (starts after 20 s), bomb damage, ink seconds
+const RUSH = {rhino: 0.15, koala: 0.25, owl: 0.5, bat: 0}, BOMB = {rhino: 5, koala: 10, owl: 10, bat: 10}, INK = {rhino: 3, koala: 5, owl: 5, bat: 5};
+const CONFIG = {
+  width: 8,            // 桥洞宽（12/5 缩回原来的大小，玩得快一点）
+  ceil: 3.4,           // 头顶路面的高度
+  archDepth: 1.9,      // 脚下拱顶有多深
+  length: 42,          // 桥洞长度
+  eye: 1.35,           // 眼睛离地面的高度
+  speed: {rhino: 4.2, owl: 3.6, bat: 3.6, koala: 2.8}[ANIMAL],
+  turnSpeed: 1.6,
+  inkSeconds: INK[ANIMAL],
+  rushDelay: 35,       // seconds before blood rush starts to hurt (12/5: easier, so the room can be finished quickly)
+  leafCalm: 20,        // koala: a leaf stops the blood rush for this long
+  doorColor: 0x1c130d, // 草门后面的底色：接近黑色的棕色
+  bloodRamp: 45,       // 倒立充血多少秒涨到最满
+  reach: 2.4,          // 离多近可以点开箱子 / 捡石头 / 看信
+  stains: 16,          // 墙上渗水痕的数量
+  dim: 0x636363,       // 整体亮度（越小越暗）
+  floorColor: 0x5c5c5c,
+  floorRows: 3,        // 拱顶横向几排
+  yellowLane: 1,       // 黄线在哪一列（0 左、1 中、2 右）
+  doorDark: 0xffffff,  // 草门的颜色：白色 = 保持你画的原色（想调暗就改小，比如 0x4a4a3c）
+  doorLit: 0xffffff,   // 石头集齐后草门的颜色（和上面一样 = 不变亮）
+};
+const W = CONFIG.width, H = CONFIG.ceil, D = CONFIG.archDepth, L = CONFIG.length;
+const S = W / 8, SZ = L / 42;   // 桥洞变大后，东西的位置按比例往外、往里放
+
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.LinearToneMapping;   // 用来切换亮度：蝙蝠看得清楚
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07080a);
+scene.fog = new THREE.Fog(0x07080a, 2, 16);
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.05, 100);
+camera.rotation.order = 'YXZ';
+
+const loader = new THREE.TextureLoader();
+const load = src => new Promise(res => loader.load('assets/room3-upside/' + src, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }));
+const DIM = CONFIG.dim;   // 整体调暗，像桥洞里的光线
+
+const names = ['wall1.jpg','wall2.jpg','road.jpg','road2.jpg','arch1.jpg','arch2.jpg','door.webp','box_closed.webp','box_open.webp',
+  'stone1.png','stone2.png','stone3.png','bike.png','bike2.png','poster1.png','poster2.png','poster3.png','rack.png','puddle.png','pipe.png','note.png'];
+const T = {};
+(await Promise.all(names.map(load))).forEach((t, i) => T[names[i].split('.')[0]] = t);
+const inkImgs = await Promise.all([1,2,3,4].map(i => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = `assets/room3-upside/ink${i}.png`; })));
+document.getElementById('loading').remove();
+
+const zStart = 6, zEnd = -L - 6, fullLen = zStart - zEnd;
+const billboards = [];
+const basic = (o) => new THREE.MeshBasicMaterial(o);
+
+// ---------- 墙：两张砖墙一张隔一张 ----------
+const panelLen = H * (1024/580);
+let n = 0;
+for (let z = zStart; z > zEnd; z -= panelLen, n++) {
+  for (const side of [-1, 1]) {
+    const tex = (n + (side > 0 ? 1 : 0)) % 2 ? T.wall2 : T.wall1;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(panelLen, H), basic({map: tex, color: DIM}));
+    m.position.set(side * W/2, H/2, z - panelLen/2);
+    m.rotation.y = -side * Math.PI/2;
+    scene.add(m);
+  }
+}
+
+// ---------- 头顶的路面：横向三列并排，黄线只在同一列，其他两列白线，前后错开 ----------
+const LANES = 3, laneW = W / LANES, roadLen = laneW * 1024/436;
+for (let l = 0; l < LANES; l++) {
+  let k = l;
+  for (let z = zStart + roadLen * (l / LANES); z > zEnd - roadLen; z -= roadLen, k++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(roadLen, laneW), basic({map: l === CONFIG.yellowLane ? T.road2 : T.road, color: DIM}));
+    m.rotation.set(Math.PI/2, 0, Math.PI/2);
+    m.position.set(-W/2 + laneW * (l + 0.5), H, z - roadLen/2);
+    scene.add(m);
+  }
+}
+
+// ---------- 脚下的弧形拱顶：横向三排砖，错缝排，两张图交替 ----------
+const ROWS = CONFIG.floorRows;
+const arcLen = Math.PI * (3*(W/2 + D) - Math.sqrt((3*W/2 + D) * (W/2 + 3*D))) / 2;
+const archSeg = (arcLen / ROWS) * (1280/803);        // 每块砖图沿长度方向有多长
+const shadeAt = th => 0.55 + 0.45 * Math.pow(Math.sin(th), 0.6);   // 靠墙的地方暗一点，接缝不生硬
+function archGeometry(z0, z1, th0 = 0, th1 = Math.PI, segX = 12, segZ = 4) {
+  const g = new THREE.BufferGeometry(), pos = [], uv = [], col = [], idx = [];
+  for (let j = 0; j <= segZ; j++) {
+    const z = z0 - (z0 - z1) * j/segZ;
+    for (let i = 0; i <= segX; i++) {
+      const th = th0 + (th1 - th0) * i/segX, sh = shadeAt(th);
+      pos.push(-W/2 * Math.cos(th), -D * Math.sin(th), z);
+      uv.push(j/segZ * (z0 - z1) / archSeg, i/segX);   // 砖沿着桥洞长度方向排
+      col.push(sh, sh, sh);
+    }
+  }
+  for (let j = 0; j < segZ; j++) for (let i = 0; i < segX; i++) {
+    const a = j*(segX+1)+i, b = a+1, c = a+segX+1, d = c+1;
+    idx.push(a, c, b, b, c, d);
+  }
+  g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+for (let r = 0; r < ROWS; r++) {
+  const th0 = Math.PI * r/ROWS, th1 = Math.PI * (r+1)/ROWS;
+  let k = r;
+  for (let z = zStart + archSeg * (r / ROWS); z > zEnd; z -= archSeg, k++) {   // 每排错开一点，像砌砖
+    const z0 = Math.min(z, zStart), z1 = Math.max(z - archSeg, zEnd);
+    if (z0 <= z1) continue;
+    scene.add(new THREE.Mesh(archGeometry(z0, z1, th0, th1),
+      basic({map: k % 2 ? T.arch2 : T.arch1, color: CONFIG.floorColor, vertexColors: true, side: THREE.DoubleSide})));
+  }
+}
+const floorY = x => -D * Math.sqrt(Math.max(0, 1 - (x/(W/2))**2));
+
+// ---------- 墙上的渗水痕 + 白色盐霜（代码生成，每次都不一样）----------
+function stainTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const g = c.getContext('2d'), rnd = (a, b) => a + Math.random()*(b - a);
+  const streaks = 2 + Math.floor(Math.random()*3);
+  for (let s = 0; s < streaks; s++) {
+    let x = rnd(50, 206); const w = rnd(14, 46), len = rnd(220, 500);
+    const grad = g.createLinearGradient(0, 0, 0, len);
+    grad.addColorStop(0, 'rgba(18,14,10,0.75)'); grad.addColorStop(1, 'rgba(18,14,10,0)');
+    g.fillStyle = grad; g.beginPath(); g.moveTo(x - w/2, 0);
+    for (let y = 0; y <= len; y += 32) g.lineTo(x - w/2 * (1 - y/len*0.6) + rnd(-5, 5), y);
+    for (let y = len; y >= 0; y -= 32) g.lineTo(x + w/2 * (1 - y/len*0.6) + rnd(-5, 5), y);
+    g.closePath(); g.fill();
+    if (Math.random() < 0.6) {                      // 旁边一道白色盐霜
+      const sx = x + rnd(-w, w), sl = rnd(60, 160);
+      const sg = g.createLinearGradient(0, 0, 0, sl);
+      sg.addColorStop(0, 'rgba(235,230,215,0.7)'); sg.addColorStop(1, 'rgba(235,230,215,0)');
+      g.fillStyle = sg; g.beginPath(); g.ellipse(sx, sl/2, rnd(4, 9), sl/2, 0, 0, Math.PI*2); g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+for (let i = 0; i < CONFIG.stains; i++) {
+  const side = Math.random() < .5 ? -1 : 1, w = 0.6 + Math.random()*0.8, h = 1.4 + Math.random()*1.4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    basic({map: stainTex(), transparent: true, depthWrite: false, color: DIM}));
+  // 世界倒过来了，水是从脚下的拱顶那边渗出来、往"上"流的
+  m.position.set(side * (W/2 - 0.02), h/2, zStart - 2 - Math.random() * (L + 2));
+  m.rotation.set(0, -side * Math.PI/2, Math.PI);
+  scene.add(m);
+}
+
+// ---------- 墙和拱顶的衔接：墙根压暗 + 照片里那条灰色金属檐 ----------
+{
+  const c = document.createElement('canvas'); c.width = 8; c.height = 256;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.75)');
+  g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
+  const ao = new THREE.CanvasTexture(c);
+  for (const side of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(fullLen, 1.3), basic({map: ao, transparent: true, depthWrite: false}));
+    m.position.set(side * (W/2 - 0.015), 0.65, (zStart + zEnd)/2); m.rotation.y = -side * Math.PI/2;
+    scene.add(m);
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, fullLen), basic({color: 0x5d6064}));
+    ledge.position.set(side * (W/2 - 0.16), 0.03, (zStart + zEnd)/2); scene.add(ledge);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.09, fullLen), basic({color: 0x2c2e31}));
+    lip.position.set(side * (W/2 - 0.32), 0.03, (zStart + zEnd)/2); scene.add(lip);
+    const cable = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, fullLen), basic({color: 0x111111}));
+    cable.position.set(side * (W/2 - 0.08), 0.09, (zStart + zEnd)/2); scene.add(cable);
+  }
+}
+
+// ---------- 地面上的东西：灯和光圈、烟熏水渍、电线（原来挂在拱顶上，现在都在脚下）----------
+function patch(thC, dth, zC, dz, tex, opts = {}) {      // 贴合弧形地面的一小块
+  const g = new THREE.BufferGeometry(), pos = [], uv = [], idx = [], sx = 10, sz = 6;
+  for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) {
+    const th = thC - dth/2 + dth * i/sx, z = zC + dz/2 - dz * j/sz;
+    pos.push(-W/2 * Math.cos(th), -D * Math.sin(th), z); uv.push(i/sx, 1 - j/sz);
+  }
+  for (let j = 0; j < sz; j++) for (let i = 0; i < sx; i++) { const a = j*(sx+1)+i; idx.push(a, a+sx+1, a+1, a+1, a+sx+1, a+sx+2); }
+  g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(g, basic({map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -2 - (opts.layer || 0), polygonOffsetUnits: -2, ...opts.mat}));
+  scene.add(m); return m;
+}
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const glowTex = canvasTex(256, 256, (g, w) => {
+  const r = g.createRadialGradient(w/2, w/2, 0, w/2, w/2, w/2);
+  r.addColorStop(0, 'rgba(255,190,110,0.2)'); r.addColorStop(0.4, 'rgba(255,170,90,0.07)'); r.addColorStop(1, 'rgba(255,160,80,0)');
+  g.fillStyle = r; g.fillRect(0, 0, w, w);
+});
+const lampTex = canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = '#e8e4da'; g.fillRect(8, 8, w-16, h-16); g.strokeStyle = '#7a776f'; g.lineWidth = 6; g.strokeRect(8, 8, w-16, h-16);
+  g.fillStyle = '#ffd98a'; g.fillRect(30, 28, w-60, h-56);
+});
+const sootTex = () => canvasTex(256, 256, (g, w) => {
+  for (let i = 0; i < 9; i++) {
+    const x = w*(0.25 + Math.random()*0.5), y = w*(0.25 + Math.random()*0.5), r = w*(0.12 + Math.random()*0.22);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(10,6,4,0.45)'); gr.addColorStop(1, 'rgba(10,6,4,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI*2); g.fill();
+  }
+  if (Math.random() < .5) for (let i = 0; i < 5; i++) {             // 白色盐霜点
+    g.fillStyle = 'rgba(230,224,208,0.45)'; g.beginPath();
+    g.ellipse(w*(0.3 + Math.random()*0.4), w*(0.3 + Math.random()*0.4), 3 + Math.random()*6, 8 + Math.random()*16, Math.random()*3, 0, Math.PI*2); g.fill();
+  }
+});
+for (let z = zStart - 4; z > zEnd + 3; z -= 7) {                  // 一排灯，灯和灯之间暗
+  patch(Math.PI/2, 0.12, z, 0.38, lampTex, {layer: 2, mat: {color: 0x8a8a8a}});
+  patch(Math.PI/2, 0.9, z, 3.4, glowTex, {layer: 1, mat: {blending: THREE.AdditiveBlending}});
+}
+for (let i = 0; i < 22; i++) {                                     // 烟熏和水渍
+  const s = 0.4 + Math.random()*0.8;
+  patch(0.35 + Math.random()*(Math.PI - 0.7), s * 0.5, zStart - 2 - Math.random()*(L + 2), s * 2.4, sootTex(), {mat: {color: 0xffffff}});
+}
+for (const x of [-1.9 * S, 2.1 * S]) {                                     // 沿着地面走的电线
+  const c = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, fullLen), basic({color: 0x0d0d0d}));
+  c.position.set(x, floorY(x) + 0.02, (zStart + zEnd)/2); scene.add(c);
+}
+
+// ---------- 墙上撕了一半的海报（贴在墙上，跟着世界倒过来）----------
+for (let i = 0; i < 8; i++) {
+  const tex = [T.poster1, T.poster2, T.poster3][i % 3], side = i % 2 ? 1 : -1;
+  const w = 0.8 + Math.random() * 0.35, h = w * tex.image.height / tex.image.width;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    basic({map: tex, transparent: true, alphaTest: 0.05, depthWrite: false, color: DIM}));
+  m.position.set(side * (W/2 - 0.03), 0.9 + Math.random() * 0.8, zStart - 3 - i * (L / 8) - Math.random() * 2);
+  m.rotation.set(0, -side * Math.PI/2, Math.PI + (Math.random() - .5) * 0.12);
+  scene.add(m);
+}
+
+// ---------- 两头的草门：接近黑色的棕色底 + 你画的草门 ----------
+const doors = {};
+for (const [name, z, face] of [['entrance', zStart, 1], ['exit', zEnd, -1]]) {
+  const rotY = face > 0 ? Math.PI : 0;
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(W, H + D), basic({color: CONFIG.doorColor, fog: false}));
+  base.position.set(0, (H - D)/2, z); base.rotation.y = rotY;
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(W, H + D),
+    basic({map: T.door, transparent: true, depthWrite: false, fog: false, color: CONFIG.doorDark}));
+  grass.position.set(0, (H - D)/2, z - face*0.03); grass.rotation.set(0, rotY, Math.PI);   // 跟着世界倒过来
+  scene.add(base, grass);
+  doors[name] = {base, grass};
+}
+// 两头的草门在集齐石头之前都不出现，只是一片黑
+for (const d of Object.values(doors)) { d.grass.material.opacity = 0; d.base.material.color.set(0x000000); }
+// 集齐石头后，出口门上出现 troll 的信（跟着世界倒过来；点开后是正的）
+const noteW = 1.3, note = new THREE.Mesh(new THREE.PlaneGeometry(noteW, noteW * T.note.image.height / T.note.image.width),
+  basic({map: T.note, transparent: true, fog: false}));
+note.position.set(0.2, floorY(0.2) + CONFIG.eye + 0.1, zEnd + 0.08);
+note.rotation.z = Math.PI + 0.05;
+note.visible = false;
+scene.add(note);
+const note2 = note.clone(); note2.material = note.material;      // same note on the entrance door
+note2.position.set(-0.2, floorY(-0.2) + CONFIG.eye + 0.1, zStart - 0.08);
+note2.rotation.set(0, Math.PI, Math.PI - 0.05);
+scene.add(note2);
+const notes = [note, note2];
+
+// ---------- 纸片：只左右转向镜头 ----------
+function sprite(tex, width, opts = {}) {
+  const h = width * tex.image.height / tex.image.width;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(width, h),
+    basic({map: tex, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, color: opts.color ?? DIM}));
+  if (opts.hang) { m.rotation.z = Math.PI; m.position.y = -h/2; } else m.position.y = h/2;
+  return m;
+}
+function place(meshes, x, z, hang = false) {
+  const g = new THREE.Group();
+  for (const m of [].concat(meshes)) g.add(m);
+  g.position.set(x, hang ? H : floorY(x), z);
+  scene.add(g); billboards.push(g); return g;
+}
+// 倒挂在头顶的自行车 + 停车架
+for (let [x, z] of [[-2.6, -6], [2.7, -11], [-2.7, -19], [2.6, -27], [-2.5, -34]]) {
+  x *= S; z *= SZ;
+  place(sprite(Math.random() < .5 ? T.bike : T.bike2, 1.9, {hang: true}), x, z, true);
+  place(sprite(T.rack, 0.95, {hang: true}), x * 0.82, z + 0.35, true);
+  place(sprite(T.rack, 0.95, {hang: true}), x * 0.82, z - 0.55, true);
+}
+// 路面上的水坑（贴在头顶，不转）
+for (const [x, z, s] of [[0.8 * S, -15 * SZ, 2.4 * S], [-1.2 * S, -30 * SZ, 1.8 * S]]) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(s, s * T.puddle.image.height / T.puddle.image.width),
+    basic({map: T.puddle, transparent: true, alphaTest: 0.05, color: DIM}));
+  p.rotation.x = Math.PI/2; p.position.set(x, H - 0.01, z); scene.add(p);
+}
+// 墙上的管子（固定在墙上）
+for (let [side, z] of [[-1, -9], [1, -23], [-1, -31]]) {
+  z *= SZ;
+  const w = 3.2, p = new THREE.Mesh(new THREE.PlaneGeometry(w, w * T.pipe.image.height / T.pipe.image.width),
+    basic({map: T.pipe, transparent: true, alphaTest: 0.05, color: DIM}));
+  p.position.set(side * (W/2 - 0.03), H - 0.7, z); p.rotation.set(0, -side * Math.PI/2, Math.PI); scene.add(p);
+}
+// 往上"滴"的水
+const drops = [], dropMat = basic({color: 0x8fb3e0, transparent: true, opacity: 0.8});
+for (const [x, z] of [[0.8 * S, -15 * SZ], [-1.2 * S, -30 * SZ]]) for (let k = 0; k < 4; k++) {
+  const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), dropMat);
+  d.userData = {x: x + (Math.random()-.5)*0.8, z: z + (Math.random()-.5)*0.5, t: Math.random()*2};
+  scene.add(d); drops.push(d);
+}
+
+// ---------- 箱子（考拉房间那个）和石头 ----------
+const boxSpots = [[-1.6, -7], [1.4, -12], [-0.6, -17], [1.8, -22], [-1.9, -28], [0.9, -33]].map(([x, z]) => [x * S, z * SZ]);
+const bombIdx = new Set([0,1,2,3,4,5].sort(() => Math.random() - .5).slice(0, 4));
+const BOX_W = 0.85, openW = BOX_W * (T.box_open.image.width / T.box_closed.image.width);
+const boxes = boxSpots.map(([x, z], i) => {
+  const closed = sprite(T.box_closed, BOX_W, {color: 0x8a8a8a});
+  const open = sprite(T.box_open, openW, {color: 0x8a8a8a}); open.visible = false;
+  place([closed, open], x, z);
+  return {closed, open, bomb: bombIdx.has(i), opened: false};
+});
+// 5 块石头：2 块在普通箱子里，3 块在外面；其中 1 块是深色的特殊石头
+const stoneTex = () => Math.random() < .5 ? T.stone1 : T.stone2;
+const special = Math.floor(Math.random() * 5);
+let stoneNo = 0;
+const nextStoneTex = () => (stoneNo++ === special) ? T.stone3 : stoneTex();
+for (const b of boxes) if (!b.bomb) b.stoneTex = nextStoneTex();
+const stones = [[2.0 * S, -9.5 * SZ], [-1.2 * S, -24.5 * SZ], [0.3 * S, -36 * SZ]].map(([x, z]) => {
+  const tex = nextStoneTex(), m = sprite(tex, tex === T.stone3 ? 0.36 : 0.45);
+  return {m, g: place(m, x, z), taken: false};
+});
+
+let stonesGot = 0, doorOpen = false, doorGlow = 0, doorShown = false;
+const cDark = new THREE.Color(CONFIG.doorDark), cLit = new THREE.Color(CONFIG.doorLit), cTmp = new THREE.Color();
+const TOTAL = 5;
+const $ = id => document.getElementById(id);
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 2200); }
+const HELP_AFTER = 25;
+let lostT = 0, spark = null;
+const sparkTex = canvasTex(128, 128, (g, w) => {
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,250,210,1)'); r.addColorStop(0.25, 'rgba(255,240,160,.7)'); r.addColorStop(1, 'rgba(255,230,140,0)');
+  g.fillStyle = r; g.fillRect(0, 0, w, w); g.strokeStyle = 'rgba(255,255,240,.9)'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(64, 6); g.lineTo(64, 122); g.moveTo(6, 64); g.lineTo(122, 64); g.stroke();
+});
+function helpFind() {
+  const left = [...stones.filter(st => !st.taken).map(st => st.g), ...boxes.filter(b => !b.opened && !b.bomb).map(b => b.closed.parent)];
+  if (!left.length) return;
+  left.sort((a, b) => Math.hypot(a.position.x - player.x, a.position.z - player.z) - Math.hypot(b.position.x - player.x, b.position.z - player.z));
+  const g = left[0];
+  if (!spark) {
+    spark = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), basic({map: sparkTex, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false}));
+    spark.renderOrder = 6; scene.add(spark); billboards.push(spark);
+  }
+  spark.position.set(g.position.x, g.position.y + 1.0, g.position.z); spark.userData.t = 10; spark.visible = true;
+  toast('Something glints over there…');
+}
+function gotStone(tex) {
+  lostT = 0; if (spark) spark.visible = false;
+  stonesGot++; $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`;
+  doorGlow = stonesGot / TOTAL;   // 每找到一块石头，草门就亮一点
+  // a card shows exactly which stone you picked up
+  $('revealImg').src = tex.image.src;
+  $('revealTxt').textContent = (tex === T.stone3 ? 'This stone feels different…' : 'Just a stone. He likes collecting them.') + ` (${stonesGot} / ${TOTAL})`;
+  $('reveal').classList.add('on'); clearTimeout(gotStone.t); gotStone.t = setTimeout(() => $('reveal').classList.remove('on'), 2600);
+  if (stonesGot >= TOTAL) { doorShown = true; notes.forEach(n => n.visible = true); note.material.transparent = true; note.material.opacity = 0; setTimeout(() => toast('The doors are growing back...'), 800); }
+}
+// the stone jumps out of the open box towards you, then the card appears
+function popStone(b) {
+  const g = b.open.parent, tex = b.stoneTex;
+  const m = sprite(tex, tex === T.stone3 ? 0.36 : 0.45, {color: 0xffffff});
+  m.material.depthTest = false; m.renderOrder = 5;
+  const dx = camera.position.x - g.position.x, dz = camera.position.z - g.position.z, dl = Math.hypot(dx, dz) || 1;
+  const pg = place(m, g.position.x + dx / dl * 0.5, g.position.z + dz / dl * 0.5);
+  let t = 0; const base = pg.position.y + 0.75;
+  const id = setInterval(() => {
+    t += 0.05; pg.position.y = base + Math.sin(Math.min(t, 1) * Math.PI / 2) * 0.35;
+    if (t >= 1.1) { clearInterval(id); scene.remove(pg); billboards.splice(billboards.indexOf(pg), 1); gotStone(tex); }
+  }, 50);
+}
+function openLetter() { $('letter').style.display = 'flex'; }
+function closeLetter() {
+  $('letter').style.display = 'none';
+  if (!doorOpen) { doorOpen = true; toast('The doors are open. Walk out through either one.'); }
+}
+
+// 点击：离得够近才能开箱子 / 捡石头 / 看信
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+function tryClick(cx, cy) {
+  mouse.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const targets = [...boxes.filter(b => !b.opened).map(b => b.closed), ...stones.filter(s => !s.taken).map(s => s.m)];
+  if (note.visible) targets.push(...notes);
+  const hit = ray.intersectObjects(targets)[0];
+  if (!hit) return;
+  if (hit.distance > CONFIG.reach + 1) { toast('Too far away.'); return; }
+  if (notes.includes(hit.object)) { openLetter(); return; }
+  const b = boxes.find(b => b.closed === hit.object);
+  if (b) {
+    b.opened = true; b.closed.visible = false; b.open.visible = true;
+    if (b.bomb) { splashInk(); hurt(BOMB[ANIMAL]); } else popStone(b);
+    return;
+  }
+  const s = stones.find(s => s.m === hit.object);
+  if (s) { s.taken = true; s.g.visible = false; gotStone(s.m.material.map); }
+}
+
+// 蝙蝠的回声定位（键盘备用 W）：炸弹箱发红 1.2 秒，至少隔 2 秒
+let echoT = 0, echoCD = 0;
+function echo() {
+  if (!bat) return;
+  if (echoCD > 0) return;
+  echoT = 1.2; echoCD = 2;
+}
+
+// ---------- 控制 ----------
+const player = {x: 0, z: zStart - 1.2, yaw: 0};
+let bat = false, upside = 0;
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.key] = true;
+  const k = e.key.toLowerCase();
+  if ('1234'.includes(k) && k.length === 1) FLOW.swap(ROOM, ['rhino', 'owl', 'bat', 'koala'][+k - 1]);
+  if (k === 'e') splashInk();
+  if ((k === 'w' || k === ' ') && !e.repeat) actionW();
+  if (k === 'h') { const h = $('help'); h.style.display = h.style.display === 'none' ? '' : 'none'; }
+  if (e.key.startsWith('Arrow') || k === ' ') e.preventDefault();
+});
+addEventListener('keyup', e => keys[e.key] = false);
+// ---------- the animal you chose ----------
+let charging = false, chargeHinted = false, shake = 0, clarity = 0.3, fovBase = 70;
+let hp = INFO.hp, leaves = ANIMAL === 'koala' ? 10 : 0, calm = 0, dead = false;
+function setBat(v) {
+  bat = v; upside = 0;
+  $('mode').textContent = INFO.name + (bat ? ' · hanging upside down, the world looks right' : ' · upside down, left and right are swapped');
+  $('hands').src = INFO.paws; $('hands').style.display = 'block';
+  $('icon').src = INFO.head; $('aname').textContent = INFO.name;
+  $('owlmask').style.display = ANIMAL === 'owl' ? 'block' : 'none';
+  $('helpW').innerHTML = {bat: '<b>W</b> or clap: echolocation, ink bombs glow red', rhino: '<b>Hold W</b> or lean in close: see better · <b>hold S</b> or head down: charge (bursts boxes)',
+    koala: '<b>W</b> or open your mouth wide: eat a leaf (stops the blood rush for 20 s)', owl: 'Your night eyes don\'t help much here: it\'s dim, not dark'}[ANIMAL];
+  // the bat "sees" with echoes, so it sees clearly here; the others only find it dim
+  renderer.toneMappingExposure = bat ? 2.3 : 1.0;
+  scene.fog.near = bat ? 14 : 2; scene.fog.far = bat ? 130 : 22;
+}
+setBat(ANIMAL === 'bat');
+function leafRow() { $('lvrow').textContent = ANIMAL === 'koala' ? '🍃 ' + leaves : ''; }
+leafRow();
+if (!bat) setTimeout(() => toast('Blood is rushing to your head!'), 900);
+function actionW() {
+  if (ANIMAL === 'bat') echo();
+  else if (ANIMAL === 'koala') eatLeaf();
+}
+function eatLeaf() {
+  if (leaves <= 0) { toast('No leaves left.'); return; }
+  leaves--; leafRow(); calm = CONFIG.leafCalm; upside = Math.min(upside, CONFIG.rushDelay * 0.5);
+  toast('Munch… the eucalyptus calms you down.');
+}
+TRACK.on('mouth', () => { if (ANIMAL === 'koala') eatLeaf(); });
+$('camBtn').onclick = async e => {
+  e.stopPropagation(); $('camMsg').textContent = 'starting…';
+  const ok = await TRACK.start();
+  $('camMsg').textContent = ok ? 'on (camera only reads movement, nothing is saved)' : 'not available here — works on GitHub Pages / Live Server';
+};
+$('camBtn').addEventListener('mousedown', e => e.stopPropagation());
+function hurt(n) {
+  if (dead) return;
+  hp = Math.max(0, hp - n); $('hp').style.width = (hp / INFO.hp * 100) + '%';
+  if (hp <= 0) { dead = true; $('black').style.opacity = 1; setTimeout(() => location.reload(), 2600); }
+}
+
+// ---------- 墨汁 ----------
+const inkC = $('ink'), ictx = inkC.getContext('2d');
+let inkTimer = 0;
+function sizeInk() { inkC.width = innerWidth; inkC.height = innerHeight; }
+sizeInk();
+function splashInk() {
+  sizeInk();
+  ictx.globalCompositeOperation = 'source-over';
+  const im = inkImgs[Math.floor(Math.random() * inkImgs.length)];
+  const s = Math.min(inkC.width * 0.8 / im.width, inkC.height * 0.8 / im.height);   // 整块留在屏幕里，四角留空
+  const w = im.width*s, h = im.height*s;
+  ictx.drawImage(im, (inkC.width - w) * (0.35 + Math.random()*0.3), (inkC.height - h) * (0.35 + Math.random()*0.3), w, h);
+  inkC.style.opacity = 1; inkTimer = CONFIG.inkSeconds;
+}
+let wiping = false, last = null;
+addEventListener('mousedown', e => {
+  if ($('letter').style.display === 'flex') { closeLetter(); return; }
+  if (inkTimer > 0) { wiping = true; last = [e.clientX, e.clientY]; }
+  else tryClick(e.clientX, e.clientY);
+});
+addEventListener('mouseup', () => { wiping = false; last = null; });
+addEventListener('mousemove', e => {
+  if (!wiping || inkTimer <= 0) return;
+  ictx.globalCompositeOperation = 'destination-out';
+  ictx.lineWidth = 140; ictx.lineCap = 'round';
+  ictx.beginPath(); ictx.moveTo(...last); ictx.lineTo(e.clientX, e.clientY); ictx.stroke();
+  last = [e.clientX, e.clientY];
+});
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- echo ambience (starts on the first click or key, browsers need one) ----------
+let amb = null;
+function startAmbience() {
+  if (amb) return;
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination);
+    // a long tunnel reverb made from decaying noise
+    const len = ac.sampleRate * 3.2, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    const verb = ac.createConvolver(); verb.buffer = ir; const wet = ac.createGain(); wet.gain.value = 0.45; verb.connect(wet).connect(out);
+    // slap-back echo, like clapping under a bridge
+    const dl = ac.createDelay(1), fb = ac.createGain(); dl.delayTime.value = 0.32; fb.gain.value = 0.28; dl.connect(fb).connect(dl); dl.connect(verb); dl.connect(out);
+    const send = node => { node.connect(verb); node.connect(dl); };
+    // soft air moving through the tunnel (no musical tones)
+    const nlen = ac.sampleRate * 4, nbuf = ac.createBuffer(1, nlen, ac.sampleRate), ndat = nbuf.getChannelData(0);
+    let lastN = 0; for (let i = 0; i < nlen; i++) { lastN = (lastN + 0.02 * (Math.random() * 2 - 1)) / 1.02; ndat[i] = lastN * 3; }
+    const air = ac.createBufferSource(); air.buffer = nbuf; air.loop = true;
+    const alp = ac.createBiquadFilter(); alp.type = 'lowpass'; alp.frequency.value = 320;
+    const ag = ac.createGain(); ag.gain.value = 0.07;
+    const alfo = ac.createOscillator(), alg = ac.createGain(); alfo.frequency.value = 0.06; alg.gain.value = 0.03; alfo.connect(alg).connect(ag.gain); alfo.start();
+    air.connect(alp).connect(ag).connect(out); air.start();
+    // water dripping somewhere in the dark
+    const drip = () => {
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(1200 + Math.random() * 900, t); o.frequency.exponentialRampToValueAtTime(500, t + 0.09);
+      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      o.connect(g); send(g); g.connect(out); o.start(t); o.stop(t + 0.15);
+      setTimeout(drip, 1400 + Math.random() * 3200);
+    };
+    setTimeout(drip, 800);
+    // echoing footsteps while walking
+    const nb = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const step = heavy => { const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = nb; f.type = 'lowpass'; f.frequency.value = heavy ? 260 : 500; g.gain.setValueAtTime(heavy ? 0.4 : 0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      s.connect(f).connect(g); g.connect(out); send(g); s.start(t); };
+    amb = { ac, step, next: 0 };
+  } catch (e) { /* no sound */ }
+}
+addEventListener('pointerdown', startAmbience, { once: true });
+addEventListener('keydown', startAmbience, { once: true });
+
+// ---------- 每一帧 ----------
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+  // 其他动物：左右键反过来。蝙蝠：镜头翻了 180°，同样的按键在屏幕上看起来正好是正常方向。
+  player.yaw += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * CONFIG.turnSpeed * dt;
+  const wasCharging = charging;
+  charging = ANIMAL === 'rhino' && !dead && (keys.s || keys.S || TRACK.charging());
+  if (charging && !wasCharging && !chargeHinted) { toast('Charge! Lift your head (or let go of S) to stop'); chargeHinted = true; }
+  const mv = charging ? 1 : (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+  const spd = CONFIG.speed * (charging ? 2.2 : 1);
+  player.x -= Math.sin(player.yaw) * mv * spd * dt;
+  player.z -= Math.cos(player.yaw) * mv * spd * dt;
+  if (charging) for (const b of boxes) {
+    const g = b.closed.parent;
+    if (!b.opened && Math.hypot(player.x - g.position.x, player.z - g.position.z) < 1.1) {
+      b.opened = true; b.closed.visible = false; b.open.visible = true; shake = 0.35;
+      if (b.bomb) { splashInk(); hurt(BOMB[ANIMAL]); } else popStone(b);
+    }
+  }
+  if (shake > 0) shake -= dt;
+  player.x = THREE.MathUtils.clamp(player.x, -2.4 * S, 2.4 * S);
+  if (amb && mv) { amb.next -= dt; if (amb.next <= 0) { amb.step(charging); amb.next = charging ? 0.28 : 0.55; } }
+  player.z = THREE.MathUtils.clamp(player.z, doorOpen ? zEnd - 1 : zEnd + 2, doorOpen ? zStart + 1 : zStart - 0.5);
+  if (doorOpen && (player.z < zEnd + 0.2 || player.z > zStart + 0.3) && !dead) { dead = true; document.body.style.transition = 'opacity .8s'; document.body.style.opacity = 0; setTimeout(() => FLOW.next(ROOM), 800); }
+
+  // blood rush: the view slowly goes red and throbs with the heartbeat
+  if (calm > 0) calm -= dt;
+  if (!bat && calm <= 0) upside += dt;
+  if (!bat && upside > CONFIG.rushDelay) hurt(RUSH[ANIMAL] * (1 + (upside - CONFIG.rushDelay) / 30) * dt);
+  if (bat && hp < INFO.hp) { hp = Math.min(INFO.hp, hp + dt); $('hp').style.width = (hp / INFO.hp * 100) + '%'; }
+  // rhino: 25% blurry everywhere; leaning in (or holding W) helps a lot in this dim room
+  if (ANIMAL === 'rhino') {
+    const cam = TRACK.clarity(), c = (keys.w || keys.W) ? 1 : cam ?? 0.3;
+    clarity += (c - clarity) * Math.min(1, dt * 5);
+    renderer.toneMappingExposure += ((0.75 + 1.25 * clarity) - renderer.toneMappingExposure) * Math.min(1, dt * 4);
+    renderer.domElement.dataset.rb = (0.3 + 3.2 * (1 - clarity)).toFixed(2);
+  }
+  const k = bat ? 0 : Math.min(upside / CONFIG.bloodRamp, 1);
+  const bpm = 62 + 28 * k, ph = (t * bpm / 60) % 1;
+  const beat = Math.exp(-ph * 9) + 0.5 * Math.exp(-Math.abs(ph - 0.22) * 14);
+  $('pulse').style.opacity = bat ? 0 : (0.04 + 0.14 * k + beat * 0.04 * k);
+  const rb = +(renderer.domElement.dataset.rb || 0);
+  renderer.domElement.style.filter = (k > 0.3 || rb) ? `blur(${(rb + beat * 0.5 * k).toFixed(2)}px)` : '';
+  fovBase += ((charging ? 86 : 70) - fovBase) * Math.min(1, dt * 6);
+  camera.fov = fovBase - beat * 1.2 * k; camera.updateProjectionMatrix();
+  // dizzy: the view drifts and rolls slowly like the head is too heavy, more as the blood rush builds
+  const dz = bat ? 0 : (0.25 + k);
+  const sway = bat ? 0 : Math.sin(t * 1.1) * 0.012 * dz + Math.sin(t * 0.43) * 0.02 * k;
+  const drift = bat ? 0 : Math.sin(t * 0.37) * 0.05 * k + Math.sin(t * 0.91) * 0.015 * k;
+  // dark red edges that throb with the heartbeat and close in as health drops
+  const low = 1 - hp / INFO.hp;
+  $('redEdge').style.opacity = bat ? 0 : Math.min(0.85, 0.08 + 0.4 * k + beat * 0.15 * (0.3 + k) + low * 0.25);
+  $('redEdge').style.setProperty('--in', (bat ? 60 : 62 - 12 * k - 14 * low - beat * 3 * k) + '%');
+
+  const sk = (charging ? 0.025 : 0) + Math.max(0, shake) * 0.12;
+  camera.position.set(player.x + (Math.random() - .5) * sk, floorY(player.x) + CONFIG.eye + (Math.random() - .5) * sk, player.z);
+  camera.rotation.set(sway, player.yaw + drift, (bat ? Math.PI : 0) + sway * 1.6);
+
+  for (const g of billboards) g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z);
+
+  if (echoCD > 0) echoCD -= dt;
+  if (echoT > 0) echoT -= dt;
+  for (const b of boxes) if (b.bomb && !b.opened) b.closed.material.color.set(echoT > 0 ? 0xff5050 : 0x8a8a8a);
+
+  for (const d of drops) {
+    const u = d.userData; u.t = (u.t + dt * 0.7) % 1.6;
+    const q = Math.min(u.t / 1.2, 1);
+    d.position.set(u.x, floorY(u.x) + 0.6 + q*q*(H - floorY(u.x) - 0.6), u.z);
+    d.visible = u.t < 1.2;
+  }
+
+  cTmp.copy(cDark).lerp(cLit, doorGlow);   // 两扇草门跟着找到的石头慢慢变亮
+  for (const d of Object.values(doors)) d.grass.material.color.lerp(cTmp, dt * 2);
+  if (doorShown && !doorOpen) {          // 集齐石头：黑暗里慢慢长出草门，再出现信
+    for (const d of Object.values(doors)) {
+      d.grass.material.opacity = Math.min(1, d.grass.material.opacity + dt * 0.5);
+      d.base.material.color.lerp(new THREE.Color(CONFIG.doorColor), dt * 0.8);
+    }
+    if (doors.exit.grass.material.opacity > 0.8) note.material.opacity = Math.min(1, note.material.opacity + dt * 0.8);
+  }
+  if (doorOpen) {                       // 草门慢慢变淡，后面透出光
+    for (const d of Object.values(doors)) {           // both doors fade, light behind both
+      d.grass.material.opacity = Math.max(0, d.grass.material.opacity - dt * 0.6);
+      d.base.material.color.lerp(new THREE.Color(0xdfe6cf), dt * 0.8);
+    }
+    note.material.opacity = doors.exit.grass.material.opacity; note.material.transparent = true;
+  }
+
+  if (stonesGot < TOTAL) { lostT += dt; if (lostT > HELP_AFTER) { lostT = 0; helpFind(); } }
+  if (spark && spark.visible) { spark.userData.t -= dt; const q = 0.75 + 0.35 * Math.sin(t * 6); spark.scale.set(q, q, 1); spark.material.opacity = Math.min(1, spark.userData.t / 2); if (spark.userData.t <= 0) spark.visible = false; }
+  if (inkTimer > 0) { inkTimer -= dt; if (inkTimer < 1) inkC.style.opacity = Math.max(inkTimer, 0); if (inkTimer <= 0) ictx.clearRect(0, 0, inkC.width, inkC.height); }
+
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
