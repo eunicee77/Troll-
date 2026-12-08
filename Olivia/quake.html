@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troll · Quake room</title>
+<!--
+  房间 1：地震房（犀牛优势房）—— Olivia
+  写法照 Eunice 的 bat.html：一个 HTML 就是一个房间，three.js 3D 房间 + 永远面向玩家的纸片（billboard）。
+  规则（PDF 4.1 + 12/6 Olivia 两轮修改）：
+    · 地震自动：平时一直小震、往下掉灰；隔一阵（随机）火车在铁丝网外的铁轨上开过，引起 6 秒大震。
+    · 速度：犀牛最快、考拉最慢。小震让其他动物变慢一点，大震更慢；犀牛不受影响。箱子速度跟着玩家速度调，保证追得上。
+    · 犀牛：震动几乎没影响；远处不动的东西是糊的。点一下跑着的箱子 → 箱子停下；要低头冲过去撞才能打开。
+    · 其他动物：要走到箱子旁边点三下才能打开；藏着的石头要走得更近才露出来，还要自己点。
+    · 一个房间 5 块石头，随机放在：道具后面、推车上、箱子里（不一定在箱子里）。黑色特殊石头不一定有。
+    · 前面是一扇门，集齐 5 块石头才打开。
+  测试：网址后面加 #rhino / #owl / #bat / #koala，或在房间里按 1 2 3 4 换动物。
+-->
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:system-ui,sans-serif}
+  canvas{display:block}
+  #hands{position:fixed;left:0;right:0;bottom:0;width:100%;pointer-events:none;display:none}
+  #hud{position:fixed;left:12px;top:10px;display:flex;gap:10px;align-items:center;color:#fff;text-shadow:0 1px 2px #000;font-size:15px;z-index:3}
+  #icon{width:84px;cursor:pointer;filter:drop-shadow(0 2px 3px #0008);transition:transform .15s}
+  #icon:hover{transform:scale(1.06)}
+  #iconHint{font-size:12px;opacity:.75}
+  /* 血条 / 考拉饱食度（PDF 4.5 HUD）*/
+  .bar{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:3px}
+  .bar i{display:block;width:clamp(100px,16vw,180px);height:10px;border-radius:6px;background:#0006;overflow:hidden}
+  .bar b{display:block;height:100%;width:100%;transition:width .3s}
+  #hp{background:#c8312b}#hu{background:#6fbf4a}
+  /* 考拉犯困：上下眼皮合上 */
+  .lid{position:fixed;left:0;right:0;height:0;background:#000;pointer-events:none;z-index:1}
+  #lidT{top:0}#lidB{bottom:0}
+  @keyframes wob{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+  canvas.dizzy{animation:wob .25s infinite alternate}
+  /* 猫头鹰视野窄：两边黑得很实 */
+  #owlmask{position:fixed;inset:0;pointer-events:none;display:none;background:linear-gradient(90deg,#000 0,#000 20%,#000e 27%,#0000 37%,#0000 63%,#000e 73%,#000 80%,#000 100%)}
+  /* 说明书：开始时在左下角；玩家一动就缩进左上角的动物头像；点头像再展开 */
+  #help{position:fixed;left:12px;bottom:12px;color:#eee;background:rgba(0,0,0,.6);padding:10px 14px;border-radius:8px;font-size:13px;line-height:1.7;max-width:330px;z-index:2;
+    transform-origin:20px calc(-100vh + 90px);transition:transform .45s ease,opacity .45s ease}
+  #help.hide{transform:scale(.05);opacity:0;pointer-events:none}
+  #help b{color:#fff}
+  .tag{position:fixed;right:12px;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:8px;font-size:14px}
+  #mode{top:12px}#stones{top:52px}
+  #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.6);padding:10px 16px;border-radius:8px;font-size:16px;opacity:0;transition:opacity .4s;pointer-events:none}
+  #reveal{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);background:#fffe;color:#222;border-radius:18px;padding:14px 24px;text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;font-size:20px}
+  #reveal.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #reveal img{height:110px;display:block;margin:0 auto 6px}
+  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:16px}
+</style>
+</head>
+<body>
+<div id="fileWarn" style="display:none;position:fixed;inset:0;z-index:99;background:#111e;color:#fff;font:20px/1.5 system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;padding:24px">
+<div style="max-width:640px">This page was opened straight from a folder (file://), so the browser won't load the pictures into the 3D room.<br><br>Open it with <b>VS Code → right-click → Open with Live Server</b>, or from GitHub Pages.<br><br><span style="opacity:.75">这个页面是直接双击打开的，浏览器不允许 3D 房间读取图片。请用 VS Code 的 Live Server 打开。</span></div></div>
+<script>if (location.protocol === 'file:') document.getElementById('fileWarn').style.display = 'flex';</script>
+<div id="loading">Loading…</div>
+<div id="owlmask"></div>
+<div id="lidT" class="lid"></div><div id="lidB" class="lid"></div>
+<img id="hands" alt="">
+<div id="hud"><img id="icon" alt="" title="Show / hide help"><div><div id="aname"></div><div class="bar"><i><b id="hp"></b></i><span id="hpTxt"></span></div><div class="bar" id="huRow" style="display:none"><i><b id="hu"></b></i><span>full</span></div><div id="lvrow" style="margin-top:4px"></div><div id="iconHint">click your picture for help</div></div></div>
+<div id="help">
+  <b>Quake room</b><br>
+  ↑ ↓ walk · ← → turn · <b>drag the mouse</b> to look around and look down<br>
+  <span id="helpPro"></span><br><span id="helpBox"></span><br>
+  Stones hide behind things, on carts, or in boxes. Find all 5 to open the door<br>
+  <span id="helpW"></span><br>
+  <button id="camBtn" style="font:inherit;margin:4px 0;padding:2px 10px;border-radius:6px;border:1px solid #fff8;background:#0006;color:#fff;cursor:pointer">Use camera</button> <span id="camMsg" style="opacity:.8"></span><br>
+  <span style="opacity:.7">Test keys: 1 rhino · 2 owl · 3 bat · 4 koala · H koala gets hungry now · C camera numbers · R re-learn your normal head position</span>
+</div>
+<div id="mode" class="tag"></div>
+<div id="stones" class="tag">Stones 0 / 5</div>
+<div id="toast"></div>
+<div id="reveal"><img id="revealImg" alt=""><span id="revealTxt"></span></div>
+<div id="fade"></div>
+
+<script src="js/flow.js"></script>
+<script src="js/tracking.js"></script>
+<script src="js/controls.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const ROOM = FLOW.here('rhino', 'quake'), ANIMAL = ROOM.animal, INFO = ROOM.info, RHINO = ANIMAL === 'rhino';
+const CONFIG = {
+  // ---- 房间大小（米）：左边砖墙、右边铁丝网（外面是铁轨），前面是门 ----
+  width: 12,           // 左右宽
+  depth: 22,           // 前后深
+  wallH: 5,            // 墙高
+  eye: 1.35,           // 眼睛离地面的高度
+  // ---- 速度：这个房间犀牛优势最大 ----
+  speed: {rhino: 3.2, owl: 2.4, bat: 2.4, koala: 1.7}[ANIMAL],   // 犀牛最快（12/6 调慢了一点）；考拉最慢
+  flySpeed: 2.8,       // 猫头鹰 / 蝙蝠飞的时候（还是比犀牛慢）
+  smallSlow: 0.75,      // 小震时其他动物速度 ×这个
+  bigSlow: 0.4,        // 大震时其他动物速度 ×这个（犀牛都不变慢）
+  flySmallSlow: 0.9,   // 飞的时候受的影响小一点
+  flyBigSlow: 0.7,
+  flyUp: 1.15,         // 每飞高一层，眼睛升高多少
+  turnSpeed: 1.6,
+  reach: 2.3,          // 离多近（米）才能点开箱子（12/7：和捡石头一样）
+  reachStone: 2.3,     // 捡石头可以远一点：石头常常在行李堆旁边，人被行李挡着走不到那么近
+  // ---- 地震（自动，随机）----
+  firstTrain: [7, 11], // 进房间后第几秒（随机范围）第一列火车
+  trainGap: [14, 22],  // 两次大震之间隔几秒（随机范围）
+  trainLead: 3,        // 大震前几秒就能听到、看到火车开过来
+  quakeLen: 6,         // 大震持续几秒
+  smallShake: 1,       // 小震强度
+  bigShake: 5,         // 大震强度
+  shakeBy: RHINO ? 0.12 : 1,   // 犀牛几乎不受影响
+  flyShake: 0.35,      // 飞起来时震动 ×这个
+  dust: 300,           // 掉灰的颗粒数
+  // ---- 犀牛的眼睛 ----
+  cartGive: 0.3,       // 犀牛推推车：每次只让开 30%（越小越难推）
+  cartMove: 0.7,       // 推车最多离开原来的位置几米（只是稍微推动一下）
+  rhinoSharp: 7,       // 不凑近时，多远以内看得清（米）。再远才开始糊
+  blurRamp: 4,         // 从开始糊到完全糊开，中间隔几米
+  blurMax: 34,         // 最糊的时候糊多大（像素）。越大越糊：远处只看得出“那里有个东西”
+  hazeColor: 0xd9dfdd, // 远处蒙的那层雾的颜色（淡淡的灰白）
+  hazeAmt: 0,          // 不要雾，只是糊（12/7）
+  blurGrain: 0,        // 颗粒质感：关掉（12/7：像头皮屑）
+  rhinoSharpLean: 11,  // 凑近屏幕 / 按住 W 时，多远以内看得清
+  rhinoBlur: 0.035,    // 远处东西糊的程度
+  // ---- 箱子 ----
+  boxes: 6,
+  boxW: 0.9,           // 箱子宽（米）
+  boxRun: 0.55,        // 箱子平时逃跑速度 = 玩家当前速度 ×这个（所以一定追得上）
+  boxRunBig: 0.75,     // 大震时 = 玩家当前速度 ×这个
+  fleeDist: 4.5,       // 玩家靠近到这么近，箱子开始跑
+  runBurst: 2.2,       // 跑这么多秒……
+  restTime: 1.3,       // ……就要喘气停这么久
+  stunTime: 3,         // 犀牛点一下，箱子停住几秒
+  clicksToOpen: 3,     // 其他动物要点几下才打开
+  clickStop: 1,        // 其他动物每点一下，箱子愣住几秒
+  bumpDist: 1.1,       // 犀牛冲撞时撞到箱子的距离
+  // ---- 石头 ----
+  stones: 5,           // 一个房间 5 块
+  specialChance: 0.5,  // 有黑色特殊石头的机会（不一定有；以后由引擎决定）
+  stoneW: 0.36,
+  revealRhino: 3.0,    // 犀牛走到这么近，藏着的石头就露出来（还会自动捡）
+  revealOther: 3.0,    // 其他动物要走得更近，还要自己点
+  revealFly: 4.2,      // 猫头鹰 / 蝙蝠飞起来：从上面看，远一点就看得到藏着的石头
+  rollChance: 0.4,     // 每次大震，每块藏着的石头有多大机会滚到别处
+  rollTime: 1.4,
+  // ---- 每只动物的设定（PDF 第 3 节 + 设定文件第 3 节；考拉/蝙蝠的数值照 Eunice 的 koala.html，保持每个房间一样）----
+  hp: INFO.hp,         // 血量上限：犀牛 150 / 考拉 120 / 猫头鹰 100 / 蝙蝠 80（这个房间不掉血）
+  hangHeal: 1,         // 蝙蝠倒挂：不能动，每秒回几点血
+  hungerStart: 90,     // 考拉进房间时还能饱几秒
+  hungerMax: 120,      // 最多存几秒饱
+  leafGain: 30,        // 吃一片叶子饱几秒
+  leafStun: 0.5,       // 吃叶子时晕几秒（不能动）
+  sleepyWalk: 4,       // 饿了以后：每走几秒……
+  sleepyClose: 1,      // ……就闭眼几秒（不能动）
+  hungrySlowFrom: 40,  // 考拉饱食度低于这么多秒就开始变慢（越饿越慢）
+  hungrySlowMin: 0.55, // 饿到 0 时速度只剩 ×这个
+  wobbleFrom: 25,      // 饱食度低于这么多秒就开始东倒西歪
+  wobbleRoll: 0.09,    // 饿到 0 时画面左右歪的最大角度（弧度，约 5°）
+  wobbleDrift: 0.45,   // 饿到 0 时走路往左右偏的程度
+  owlHeadTurn: 0.25,   // 猫头鹰：头往左右转超过这个，视角就跟着转（A / D 一样）
+  rhinoBright: 0.18,   // 犀牛凑近屏幕 / 按住 W：画面变亮多少
+  // ---- 画面 ----
+  exposure: 1.0,
+  sky: 0x94c3e0,       // 天空颜色（从背景画取的）
+  volume: 0.8,
+};
+const $ = id => document.getElementById(id);
+const W = CONFIG.width / 2, Dz = CONFIG.depth / 2, WH = CONFIG.wallH;
+const rand = ([a, b]) => a + Math.random() * (b - a);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- 画面 ----------
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.LinearToneMapping;
+renderer.toneMappingExposure = CONFIG.exposure;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(CONFIG.sky);
+scene.fog = new THREE.Fog(CONFIG.sky, 16, 48);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120);
+
+// ---------- 犀牛的眼睛：整个画面远处糊成一片（像隔着雾的柔焦照片）----------
+// 先把画面画到一张“底片”上，再按每个点有多远来模糊：近处清楚，远处的墙、地板、东西全部糊开，还蒙一层淡淡的雾。
+// 远处所有东西都糊，包括箱子（12/7）。
+const POST = RHINO ? (() => {
+  renderer.debug.onShaderError = () => { console.warn('rhino blur shader failed, using normal view'); if (POST) POST.broken = true; };
+  const size = new THREE.Vector2(); renderer.getDrawingBufferSize(size);
+  const rt = new THREE.WebGLRenderTarget(size.x, size.y, {depthTexture: new THREE.DepthTexture(size.x, size.y), depthBuffer: true});
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {tColor: {value: rt.texture}, tDepth: {value: rt.depthTexture}, uNear: {value: camera.near}, uFar: {value: camera.far}, uExp: {value: 1}, uTime: {value: 0}, grain: {value: CONFIG.blurGrain}, uInvProj: {value: new THREE.Matrix4()}, uCamWorld: {value: new THREE.Matrix4()}, uCamPos: {value: new THREE.Vector3()},
+               sharpR: {value: 3.5}, ramp: {value: CONFIG.blurRamp}, maxR: {value: CONFIG.blurMax}, px: {value: new THREE.Vector2(1 / size.x, 1 / size.y)},
+               haze: {value: new THREE.Color(CONFIG.hazeColor)}, hazeAmt: {value: CONFIG.hazeAmt}},
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      #include <packing>
+      varying vec2 vUv;
+      uniform sampler2D tColor; uniform sampler2D tDepth; uniform float uNear; uniform float uFar; uniform float uExp; uniform float sharpR; uniform float ramp; uniform float maxR; uniform float hazeAmt; uniform vec2 px; uniform vec3 haze; uniform mat4 uInvProj; uniform mat4 uCamWorld; uniform vec3 uCamPos; uniform float uTime; uniform float grain;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      vec3 toSRGB(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, 12.92 * c, step(c, vec3(0.0031308))); }
+      // 每个点有多远。地面不写深度（为了让纸片“落”在地上），所以地面的距离用视线和地面相交来算
+      float distAt(vec2 uv){
+        float d = texture2D(tDepth, uv).x;
+        if (d < 0.99999) return -perspectiveDepthToViewZ(d, uNear, uFar);
+        vec4 v = uInvProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0); v /= v.w;
+        vec3 dir = normalize((uCamWorld * vec4(v.xyz, 0.0)).xyz);
+        if (dir.y > -0.0005) return 1000.0;   // 天空：很远
+        return -uCamPos.y / dir.y;
+      }
+      float blurAt(vec2 uv){ return smoothstep(sharpR, sharpR + ramp, distAt(uv)); }
+      void main(){
+        float b = blurAt(vUv);
+        vec4 acc = vec4(0.0); float ws = 0.0;
+        for (int i = 0; i < 64; i++) {
+          float fi = float(i); float r = sqrt((fi + 0.5) / 64.0) * maxR * b; float a = fi * 2.39996;
+          vec2 uv = vUv + vec2(cos(a), sin(a)) * r * px;
+          float w = 0.25 + blurAt(uv);   // 近处清楚的东西不要被抹到远处的糊里
+          acc += texture2D(tColor, uv) * w; ws += w;
+        }
+        vec4 col = acc / ws;
+        col.rgb = mix(col.rgb, haze, b * hazeAmt);   // 越远越像蒙了一层雾
+        // 质感：糊的地方加一层细细的颗粒，像胶片 / 粗纸（近处清楚的地方几乎没有）
+        float n = hash(floor(vUv / px / 1.5) + floor(uTime * 12.0)) - 0.5;
+        col.rgb += n * grain * (0.25 + b);
+        gl_FragColor = vec4(toSRGB(col.rgb * uExp), 1.0);   // 自己做曝光和颜色转换
+      }`,
+    depthTest: false, depthWrite: false, toneMapped: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), pscene = new THREE.Scene(), pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quad.frustumCulled = false; pscene.add(quad);
+  return {
+    set sharp(v) { mat.uniforms.sharpR.value = v; },
+    broken: false,
+    render() {
+      if (this.broken) { camera.layers.enableAll(); renderer.render(scene, camera); return; }   // 模糊出错：退回普通画面
+      mat.uniforms.uExp.value = renderer.toneMappingExposure; mat.uniforms.uTime.value = performance.now() / 1000;
+      mat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse); mat.uniforms.uCamWorld.value.copy(camera.matrixWorld); mat.uniforms.uCamPos.value.copy(camera.position);
+      renderer.setRenderTarget(rt); renderer.render(scene, camera);   // 1. 画到底片上（不含跑动的箱子）
+      renderer.setRenderTarget(null); renderer.render(pscene, pcam);                         // 2. 按远近模糊后画到屏幕上
+    },
+    resize() { renderer.getDrawingBufferSize(size); rt.setSize(size.x, size.y); mat.uniforms.px.value.set(1 / size.x, 1 / size.y); },
+  };
+})() : null;
+camera.rotation.order = 'YXZ';
+const basic = o => new THREE.MeshBasicMaterial(o);
+
+// ---------- 图片 ----------
+const loader = new THREE.TextureLoader();
+const load = src => new Promise(res => loader.load(src, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }, undefined, () => { console.warn('missing', src); res(null); }));
+const ROOM1 = ['wall_brick.jpg', 'floor_concrete.jpg', 'fence.png', 'slab.jpg', 'pillar.png', 'cart.png', 'cement_bags.png', 'cement_shovel.png',
+  'shovel.png', 'bush.png', 'grass1.png', 'grass2.png', 'sign_danger.png', 'train.png'];
+const COMMON = ['box_closed.png', 'box_open.png', 'stone1.png', 'stone2.png', 'stone3.png', 'stone_special.png', ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => `box_run_0${i}.png`)];
+const T = {};
+const all = [...ROOM1.map(f => 'room1/' + f), ...COMMON.map(f => 'common/' + f)];
+(await Promise.all(all.map(f => load('assets/' + f)))).forEach((t, i) => T[all[i].split('/')[1].split('.')[0]] = t);
+const RUN = [1, 2, 3, 4, 5, 6, 7, 8].map(i => T['box_run_0' + i]);
+$('loading').remove();
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// 犀牛用：每张图做一份“糊”的版本（远处看不清）
+const blurCache = new Map();
+function blurred(tex, far) {
+  const key = far ? 'far' : 'mid', c = blurCache.get(tex) || {}; blurCache.set(tex, c);
+  if (c[key]) return c[key];
+  const px = Math.max(far ? 8 : 3, tex.image.width * CONFIG.rhinoBlur * (far ? 2.2 : 0.8));
+  // 犀牛看远处：和原来一样的柔和模糊（高斯模糊），远到认不出是什么。
+  // 不用 canvas 的 filter: blur()（Safari 不支持），自己用代码算：三次盒子模糊 ≈ 高斯模糊，所有浏览器效果一样
+  const w = tex.image.width, h = tex.image.height;
+  const sc = Math.min(1, 256 / Math.max(w, h));   // 先缩到 256 以内再算，快很多；糊的图本来就不需要细节
+  const cw = Math.max(4, Math.round(w * sc)), ch = Math.max(4, Math.round(h * sc));
+  const work = document.createElement('canvas'); work.width = cw; work.height = ch;
+  const wg = work.getContext('2d', {willReadFrequently: true}); wg.drawImage(tex.image, 0, 0, cw, ch);
+  const img = wg.getImageData(0, 0, cw, ch); boxBlur3(img.data, cw, ch, Math.max(1, Math.round(px * sc))); wg.putImageData(img, 0, 0);
+  return c[key] = canvasTex(w, h, (g) => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(work, 0, 0, w, h); });
+}
+// 三次盒子模糊（带透明度：先乘 alpha 再模糊，边缘不会发黑）
+function boxBlur3(d, w, h, r) {
+  const n = w * h, a = new Float32Array(n * 4), b = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) { const al = d[i * 4 + 3] / 255; a[i * 4] = d[i * 4] * al; a[i * 4 + 1] = d[i * 4 + 1] * al; a[i * 4 + 2] = d[i * 4 + 2] * al; a[i * 4 + 3] = d[i * 4 + 3]; }
+  const pass = (src, dst, horiz) => {
+    const len = horiz ? w : h, lines = horiz ? h : w, inv = 1 / (2 * r + 1);
+    for (let L = 0; L < lines; L++) for (let ch = 0; ch < 4; ch++) {
+      const at = k => ((horiz ? L * w + Math.min(len - 1, Math.max(0, k)) : Math.min(len - 1, Math.max(0, k)) * w + L) * 4 + ch);
+      let sum = 0; for (let k = -r; k <= r; k++) sum += src[at(k)];
+      for (let k = 0; k < len; k++) { dst[at(k)] = sum * inv; sum += src[at(k + r + 1)] - src[at(k - r)]; }
+    }
+  };
+  for (let i = 0; i < 3; i++) { pass(a, b, true); pass(b, a, false); }
+  for (let i = 0; i < n; i++) { const al = a[i * 4 + 3], k = al > 0 ? 255 / al : 0; d[i * 4] = a[i * 4] * k; d[i * 4 + 1] = a[i * 4 + 1] * k; d[i * 4 + 2] = a[i * 4 + 2] * k; d[i * 4 + 3] = al; }
+}
+
+// ---------- 房间 ----------
+const tile = (tex, rx, ry) => { const t = tex.clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return t; };
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, 2 * Dz), basic({map: tile(T.floor_concrete, CONFIG.width / 4, CONFIG.depth / 4)}));
+floor.rotation.x = -Math.PI / 2; floor.material.depthWrite = false; floor.renderOrder = -2; scene.add(floor);   // 地面不挡纸片：推车把手可以“落”在着地线下面（看起来是更靠近你的地面）
+// 一面墙：tileW / tileH = 一张贴图在墙上占多宽、多高（米）
+function wall(tex, w, h, x, y, z, rotY, tileW, tileH, opts = {}) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), basic({map: tile(tex, w / tileW, h / tileH), transparent: !!opts.transparent, alphaTest: opts.transparent ? 0.25 : 0, side: THREE.DoubleSide}));
+  m.position.set(x, y, z); m.rotation.y = rotY; scene.add(m); return m;
+}
+const BR = [2.75, 2.5];   // 砖墙贴图大小
+wall(T.wall_brick, 2 * Dz, WH, -W, WH / 2, 0, Math.PI / 2, ...BR);                       // 左：砖墙
+wall(T.fence, 2 * Dz, WH, W, WH / 2, 0, -Math.PI / 2, 2.5, 2.5, {transparent: true});     // 右：铁丝网
+wall(T.wall_brick, 2 * W, WH, 0, WH / 2, Dz, Math.PI, ...BR);                             // 后：进来的墙
+// 前：砖墙中间留一个门洞
+const DOOR_W = 2.2, DOOR_H = 2.8, sideW = W - DOOR_W / 2;
+wall(T.wall_brick, sideW, WH, -W + sideW / 2, WH / 2, -Dz, 0, ...BR);
+wall(T.wall_brick, sideW, WH, W - sideW / 2, WH / 2, -Dz, 0, ...BR);
+wall(T.wall_brick, DOOR_W, WH - DOOR_H, 0, DOOR_H + (WH - DOOR_H) / 2, -Dz, 0, ...BR);
+// 门：铁门（代码画的，Olivia 画了图就换），集齐 5 块石头才往旁边滑开
+const doorTex = canvasTex(256, 330, (g, w, h) => {
+  g.fillStyle = '#5b6168'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#3c4146'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
+  for (let y = 40; y < h - 30; y += 36) { g.fillStyle = '#4b5056'; g.fillRect(24, y, w - 48, 6); }
+  for (let x = -h; x < w; x += 28) { g.fillStyle = '#e8c21a'; g.beginPath(); g.moveTo(x, h - 34); g.lineTo(x + 14, h - 34); g.lineTo(x + 28, h - 14); g.lineTo(x + 14, h - 14); g.fill(); }
+  g.fillStyle = '#c81414'; g.fillRect(70, 120, 116, 46); g.fillStyle = '#fff'; g.font = 'bold 30px system-ui'; g.textAlign = 'center'; g.fillText('LOCKED', 128, 154);
+  g.fillStyle = '#2a2d31'; g.fillRect(210, 170, 14, 40);
+});
+const door = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), basic({map: doorTex}));
+door.position.set(0, DOOR_H / 2, -Dz + 0.02); scene.add(door);
+const light = new THREE.Mesh(new THREE.PlaneGeometry(DOOR_W, DOOR_H), basic({color: 0xfff3c4, fog: false}));   // 门后的光
+light.position.set(0, DOOR_H / 2, -Dz - 0.3); scene.add(light);
+// 头顶：楼盖到一半。前面一段有整块水泥楼板，左边压在砖墙上，右边架在水泥梁和柱子上
+const SLAB_LEN = 14, slabZ = -Dz + SLAB_LEN / 2, concrete = basic({map: tile(T.slab, 2, 2), color: 0xcfcfcf});
+const slab = new THREE.Mesh(new THREE.BoxGeometry(2 * W + 0.4, 0.45, SLAB_LEN), concrete); slab.position.set(0, WH + 0.22, slabZ); scene.add(slab);
+const beam = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, SLAB_LEN), concrete); beam.position.set(W - 0.2, WH - 0.25, slabZ); scene.add(beam);
+for (const z of [-Dz + 0.3, -Dz + SLAB_LEN / 2, -Dz + SLAB_LEN - 0.3]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.4, WH, 0.4), concrete); p.position.set(W - 0.2, WH / 2, z); scene.add(p); }
+// 楼板没盖完的那一边，钢筋从水泥里伸出来
+const rebarMat = basic({color: 0x6b3a1e});
+for (let x = -W + 0.5; x < W; x += 0.7 + Math.random() * 0.5) {
+  const len = 0.8 + Math.random() * 1.8, r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 5), rebarMat);
+  r.rotation.x = Math.PI / 2 - 0.08 - Math.random() * 0.12;   // 往前伸，稍微往下垂
+  r.position.set(x, WH + 0.15 + Math.random() * 0.15 - len * 0.05, -Dz + SLAB_LEN + len / 2 - 0.05); scene.add(r);
+}
+// 砖墙顶上也有一排冒出来的钢筋
+for (let z = -Dz + SLAB_LEN + 0.5; z < Dz; z += 0.9 + Math.random() * 0.6) {
+  const len = 0.4 + Math.random() * 0.7, r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 5), rebarMat);
+  r.rotation.z = (Math.random() - .5) * 0.4; r.position.set(-W, WH + len / 2 - 0.05, z); scene.add(r);
+}
+// 铁丝网的立柱
+const postMat = basic({color: 0x55595e});
+for (let z = -Dz + SLAB_LEN; z <= Dz; z += 3.5) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, WH, 0.12), postMat); p.position.set(W, WH / 2, z); scene.add(p); }
+// 铁丝网外面：碎石地 + 铁轨
+const gravel = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#8d857a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1800; i++) { const v = 90 + Math.random() * 80 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 14})`; g.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 4, 3 + Math.random() * 4); } });
+gravel.wrapS = gravel.wrapT = THREE.RepeatWrapping; gravel.repeat.set(4, 30);
+const RAIL_X = W + 3.4;
+const outside = new THREE.Mesh(new THREE.PlaneGeometry(14, 120), basic({map: gravel})); outside.rotation.x = -Math.PI / 2; outside.position.set(W + 7, -0.01, 0); outside.material.depthWrite = false; outside.renderOrder = -2; scene.add(outside);
+const sleeperMat = basic({color: 0x5a4030}), railMat = basic({color: 0x3d3f42});
+for (let z = -60; z < 60; z += 0.8) { const s = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.25), sleeperMat); s.position.set(RAIL_X, 0.06, z); scene.add(s); }
+for (const dx of [-0.72, 0.72]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 120), railMat); r.position.set(RAIL_X + dx, 0.19, 0); scene.add(r); }
+// 火车（黑影）在铁轨上开
+// 火车图是斜着画的：轮子底从左边 0.505 降到右边 0.67（从上往下的比例）。把网格做成梯形，让这条轮子线正好是网格的底边、压在铁轨上
+const trainS = 4.4, trainL = trainS * T.train.image.width / T.train.image.height, WHEEL = [0.505, 0.67], RAIL_TOP = 0.26;
+const trainGeo = new THREE.PlaneGeometry(trainL, 1);
+{ const p = trainGeo.attributes.position, uv = trainGeo.attributes.uv;   // 顶点顺序：左上、右上、左下、右下
+  p.setY(0, trainS * WHEEL[0]); p.setY(1, trainS * WHEEL[1]); p.setY(2, 0); p.setY(3, 0);
+  uv.setY(2, 1 - WHEEL[0]); uv.setY(3, 1 - WHEEL[1]); p.needsUpdate = uv.needsUpdate = true; }
+const train = new THREE.Mesh(trainGeo, basic({map: T.train, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, fog: false}));
+train.rotation.y = -Math.PI / 2; train.position.set(RAIL_X, RAIL_TOP, 80); train.visible = false; scene.add(train);
+
+// ---------- 纸片（永远面向玩家）+ 地上的影子 ----------
+const billboards = [], sharpables = [];
+const shadowTex = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+const shadowMat = basic({map: shadowTex, transparent: true, depthWrite: false});
+function sprite(tex, width, opts = {}) {
+  const h = width * tex.image.height / tex.image.width;
+  // 不透明的纸片（alphaTest 0.5，不用半透明混合）—— 东西看起来是“实”的，不透光
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(width, h), basic({map: tex, alphaTest: 0.5, side: THREE.DoubleSide}));
+  m.position.y = h / 2 - (1 - (opts.foot ?? 1)) * h + (opts.y || 0);   // foot = 图片里着地点在多高（从上往下的比例）
+  if (opts.blur !== false) sharpables.push(m);
+  return m;
+}
+function shadow(w, d = 0.35) { const s = new THREE.Mesh(new THREE.PlaneGeometry(w, w * d), shadowMat); s.rotation.x = -Math.PI / 2; s.position.y = 0.012; return s; }
+function place(meshes, x, z) {
+  const g = new THREE.Group();
+  for (const m of [].concat(meshes)) g.add(m);
+  g.position.set(x, 0, z); scene.add(g); billboards.push(g); return g;
+}
+
+// ---------- 道具 ----------
+// [图, 宽(米), x, z, 挡路半径, 推车上放什么]  —— 都立在地上；推车上可以放水泥袋 / 铲子
+const PROPS = [
+  // 进门这一段
+  ['bush', 1.5, -4.6, 9.2, 0], ['cement_bags', 1.6, 4.4, 8.6, 0.7], ['shovel', 1.3, 2.4, 9.8, 0], ['grass1', 1.0, -2.2, 8.0, 0], ['sign_danger', 0.75, 1.2, 7.2, 0.3],
+  ['grass2', 0.9, 5.2, 6.8, 0], ['cement_shovel', 1.9, -4.5, 5.6, 0.8],
+  // 中间：柱子一排一排，中间夹着推车、水泥袋、草
+  ['pillar', 0.85, -2.6, 5.0, 0.5], ['pillar', 0.85, 2.6, 5.0, 0.5], ['cart', 2.0, 0.2, 3.4, 0.85, 'cement_bags'],
+  ['grass1', 1.0, 4.9, 3.2, 0], ['cement_bags', 1.4, -1.6, 1.6, 0.6], ['cement_bags', 1.5, 3.6, 1.0, 0.65], ['grass2', 1.0, -4.9, 1.6, 0],
+  ['pillar', 0.85, -2.6, 0, 0.5], ['pillar', 0.85, 2.6, 0, 0.5], ['shovel', 1.2, -4.2, -0.8, 0],
+  ['cart', 2.0, 4.0, -2.4, 0.85, 'shovel'], ['cement_bags', 1.4, -2.0, -2.0, 0.6], ['cement_bags', 1.2, -3.0, -2.6, 0.5], ['grass1', 1.0, 0.6, -3.0, 0], ['sign_danger', 0.7, -4.9, -3.4, 0.3],
+  // 楼板下面（前面一段）
+  ['pillar', 0.85, -2.6, -5.0, 0.5], ['pillar', 0.85, 2.6, -5.0, 0.5], ['cart', 2.0, -4.2, -6.2, 0.85, 'cement_bags'], ['cement_shovel', 1.9, 4.4, -7.2, 0.8],
+  ['grass2', 1.0, 0.4, -6.6, 0], ['pillar', 0.85, 0, -8.4, 0.5], ['bush', 1.3, -4.7, -9.4, 0], ['grass1', 0.9, 2.2, -9.6, 0], ['cement_bags', 1.3, 4.8, -9.8, 0.55],
+];
+// 每张道具图的“着地线”（图片从上往下的比例）：推车是后轮底（把手会落在线下面，看起来更靠近你），水泥袋+铲子是袋子底
+const FOOT = {cart: 0.69, cement_shovel: 0.81, cement_bags: 0.98, bush: 0.95, grass1: 0.97, grass2: 0.97, sign_danger: 0.97, pillar: 1.0, shovel: 0.99};
+// 道具都面向玩家（转身也看得到正面），按着地线立在地上
+// 柱子：拉到和墙一样高（顶到楼板），永远竖直
+function fixedProp(k, w, x, z, extra = []) {
+  if (k === 'pillar') w = 1.2;
+  const m = sprite(T[k], w, {foot: FOOT[k]}), h = m.geometry.parameters.height, g = new THREE.Group();
+  g.add(m);
+  g.add(shadow(w * 1.05, k === 'pillar' ? 0.6 : 0.35));
+  for (const e of extra) g.add(e);
+  g.position.set(x, 0, z); scene.add(g); billboards.push(g);
+  if (k === 'pillar') g.scale.y = WH / h;
+  return {g, h};
+}
+const props = PROPS.map(([k, w, x, z, r, load]) => {
+  const extra = [];
+  if (load) {   // 推车上的东西：放进车斗里（车斗底大约在后轮着地线上面 0.27 个车高），跟推车同一个朝向
+    const ch = w * T.cart.image.height / T.cart.image.width, bedY = ch * 0.27;
+    const l = sprite(T[load], load === 'shovel' ? 0.8 : 0.62, {foot: FOOT[load], y: bedY});
+    l.position.x = w * 0.16; l.position.z = 0.03; extra.push(l);
+  }
+  const {g, h} = fixedProp(k, w, x, z, extra);
+  // 能藏石头的地方：道具后面（离入口更远的一边）；推车的话是车斗里那袋东西后面
+  const spot = k === 'shovel' || k === 'sign_danger' || k === 'pillar' ? null : load ? {x: w * 0.16, y: h * 0.27, z: -0.05, w: w * 0.25} : {x: 0, y: 0, z: -0.18, w: w * 0.45};
+  return {k, g, w, r, spot, stone: null};
+});
+// 墙根、铁丝网根长满草（只挡视线，不挡路）
+for (let z = -Dz + 1; z < Dz - 0.5; z += 0.8 + Math.random() * 0.9) for (const sx of [-1, 1]) if (Math.random() < 0.7) {
+  const k = Math.random() < .5 ? 'grass1' : 'grass2'; fixedProp(k, 0.6 + Math.random() * 0.5, sx * (W - 0.2 - Math.random() * 0.25), z);
+}
+const blocked = (x, z, r) => props.some(p => p.r && Math.hypot(x - p.g.position.x, z - p.g.position.z) < p.r + r);
+// 撞到东西：不是停住，而是顺着它的边滑开（被挤走），所以不会卡死。草丛挡路半径是 0，可以直接穿过去
+// 犀牛撞到推车：把推车往前推走（推车撞到墙或别的东西推不动，才像别的东西一样滑开）
+let pushSnd = 0;
+function slide(x, z, r, dirX, dirZ, canPush) {
+  for (let it = 0; it < 4; it++) for (const p of props) {
+    if (!p.r) continue;
+    const R = p.r, ox = p.g.position.x, oz = p.g.position.z;
+    let dx = x - ox, dz = z - oz, d = Math.hypot(dx, dz);
+    if (d >= R + r) continue;
+    if (d < 1e-4) { dx = -dirZ || 1; dz = dirX; d = Math.hypot(dx, dz) || 1; }
+    if (canPush && p.k === 'cart' && (dirX || dirZ)) {
+      if (!p.home) p.home = {x: ox, z: oz};
+      const ml = Math.hypot(dirX, dirZ) || 1, over = (R + r - d + 0.01) * CONFIG.cartGive;   // 推车很重：只让开一点点，犀牛自己也被挡住
+      const cx = ox + dirX / ml * over, cz = oz + dirZ / ml * over;   // 顺着犀牛走的方向推
+      const inRoom = Math.abs(cx) < W - R - 0.1 && cz > -Dz + R + 0.1 && cz < Dz - R - 0.1;
+      const free = inRoom && Math.hypot(cx - p.home.x, cz - p.home.z) < CONFIG.cartMove && !props.some(q => q !== p && q.r && Math.hypot(cx - q.g.position.x, cz - q.g.position.z) < q.r + R);
+      if (free) { p.g.position.x = cx; p.g.position.z = cz; if (performance.now() > pushSnd) { snd.thud(0.18); pushSnd = performance.now() + 450; } }
+    }
+    x = ox + dx / d * (R + r); z = oz + dz / d * (R + r);
+  }
+  return {x, z};
+}
+
+// ---------- 箱子（会跑！）----------
+const boxes = [];
+const runW = CONFIG.boxW * 3;   // 跑步图里箱子大约占整张图宽的 1/3
+for (let i = 0; i < CONFIG.boxes; i++) {
+  let x, z, n = 0; do { x = (Math.random() - .5) * (2 * W - 2.5); z = (Math.random() - .5) * (2 * Dz - 4) - 1; } while ((blocked(x, z, 0.9) || Math.hypot(x, z - (Dz - 1.2)) < 4) && ++n < 200);
+  const closed = sprite(T.box_closed, CONFIG.boxW), open = sprite(T.box_open, CONFIG.boxW, {blur: false}); open.visible = false;
+  const run = sprite(RUN[0], runW, {y: -0.04 * runW, blur: false}); run.visible = false;
+  const g = place([closed, open, run, shadow(CONFIG.boxW * 1.1)], x, z);
+  boxes.push({g, closed, open, run, opened: false, stone: null, vx: 0, vz: 0, runT: 0, rest: Math.random(), stun: 0, clicks: 0, frame: Math.random() * 8, wander: Math.random() * 6.28});
+}
+
+// ---------- 石头：5 块随机放（道具后面、推车上、箱子里都有可能）----------
+const TOTAL = CONFIG.stones;
+const specialAt = Math.random() < CONFIG.specialChance ? Math.random() * TOTAL | 0 : -1;   // 黑色特殊石头：不一定有
+const stoneTexes = [...Array(TOTAL)].map((_, i) => i === specialAt ? T.stone_special : [T.stone1, T.stone2, T.stone3][Math.random() * 3 | 0]);
+const spots = shuffle([...props.filter(p => p.spot).map(p => ({p})), ...boxes.map(b => ({b}))]).slice(0, TOTAL);
+const stones = [];
+spots.forEach((sp, i) => {
+  if (sp.b) { sp.b.stone = stoneTexes[i]; return; }
+  const m = sprite(stoneTexes[i], CONFIG.stoneW), holder = new THREE.Group(); holder.add(m);
+  const hit = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.6), basic({transparent: true, opacity: 0, depthWrite: false})); hit.position.y = 0.2; holder.add(hit); m.userData.hit = hit;   // 点石头时点得宽松一点
+  const s = {m, holder, host: sp.p, side: Math.random() < .5 ? -1 : 1, out: 0, taken: false, roll: null};
+  attach(s, sp.p); stones.push(s);
+});
+// 石头放到某个道具上（跟着道具一起转，永远在道具“后面”一点点）
+function attach(s, p) { s.host = p; p.stone = s; p.g.add(s.holder); s.out = 0; setStoneLocal(s); }
+// 石头滑出来的那一下：轻轻“咔哒”一声，石头鼓一下，让你注意到它出来了
+function stonePop(s, dt) {
+  if (s.out < 0.1) s.popped = false;
+  if (!s.popped && s.out > 0.5) { s.popped = true; s.popT = 0.6; snd.pop(); }
+  if (s.popT > 0) { s.popT -= dt; const k = 1 + 0.5 * Math.sin(Math.max(0, s.popT) / 0.6 * Math.PI); s.m.scale.setScalar(k); } else s.m.scale.setScalar(1);
+}
+function setStoneLocal(s) {
+  const sp = s.host.spot, o = s.out;
+  if (sp.y) { s.holder.position.set(sp.x + s.side * (sp.w * 0.35 + o * 0.35), sp.y + o * 0.1, sp.z * (1 - o) + 0.1 * o); return; }   // 推车：在车斗里往旁边挪
+  // 地上：完全滑到道具旁边、再往你这边挪一点，不会被一直面向你的水泥袋挡住
+  const hw = s.host.w / 2;
+  // 12/7：石头往你这边滑（滑到道具前面），不再滑到道具侧边：侧边加上走得太近，石头常常跑到画面外面去
+  const front = (s.host.r || 0.4) + 0.15;
+  s.holder.position.set(sp.x + s.side * (sp.w * 0.2 * (1 - o) + o * hw * 0.3), 0, sp.z * (1 - o) + front * o);
+}
+
+// ---------- 掉灰 ----------
+const dustGeo = new THREE.BufferGeometry(), dustPos = new Float32Array(CONFIG.dust * 3), dustV = new Float32Array(CONFIG.dust);
+const newDust = i => { dustPos[i * 3] = (Math.random() - .5) * 2 * W; dustPos[i * 3 + 1] = WH + Math.random() * 2; dustPos[i * 3 + 2] = (Math.random() - .5) * 2 * Dz; dustV[i] = 0.4 + Math.random() * 0.8; };
+for (let i = 0; i < CONFIG.dust; i++) { newDust(i); dustPos[i * 3 + 1] = Math.random() * WH; }
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({color: 0xcfc6b4, size: 0.035, transparent: true, opacity: 0.8})));
+
+// ---------- 提示、捡石头、开门 ----------
+function toast(msg, ms = 2200) { const el = $('toast'); el.textContent = msg; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, ms); }
+let stonesGot = 0, doorOpen = false, leaving = false, doorHint = 0;
+const sharpOf = m => m.userData.sharp || m.material.map;   // 犀牛远看时贴的是糊图，卡片要用原图
+function gotStone(tex) {
+  stonesGot++; $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`; snd.chime();
+  $('revealImg').src = tex.image.src;
+  $('revealTxt').textContent = (tex === T.stone_special ? 'This stone feels different…' : 'Just a stone. He likes collecting them.') + ` (${stonesGot} / ${TOTAL})`;
+  $('reveal').classList.add('on'); clearTimeout(gotStone.t); gotStone.t = setTimeout(() => $('reveal').classList.remove('on'), 2600);
+  if (stonesGot >= TOTAL) { doorOpen = true; snd.thud(1); setTimeout(() => toast('Clank! The door at the far end slides open.', 3500), 900); }
+}
+function takeStone(s) { s.taken = true; s.host.g.remove(s.holder); s.host.stone = null; gotStone(sharpOf(s.m)); }
+// 箱子打开：有石头就跳向玩家，然后弹卡片；没有就说空的
+function openBox(b, crash) {
+  b.opened = true; b.closed.visible = false; b.run.visible = false; b.open.visible = true;
+  snd.thud(crash ? 1 : 0.6); if (crash) shakeKick = 0.35;
+  if (!b.stone) { toast(crash ? 'Crash! …It\'s empty.' : 'Empty.'); return; }
+  const m = sprite(b.stone, CONFIG.stoneW, {blur: false}); m.material.depthTest = false; m.renderOrder = 5;
+  const dx = camera.position.x - b.g.position.x, dz = camera.position.z - b.g.position.z, dl = Math.hypot(dx, dz) || 1;
+  const pg = place(m, b.g.position.x + dx / dl * 0.5, b.g.position.z + dz / dl * 0.5);
+  let t = 0; const tex = b.stone;
+  const id = setInterval(() => {
+    t += 0.05; pg.position.y = 0.75 + Math.sin(Math.min(t, 1) * Math.PI / 2) * 0.35;
+    if (t >= 1.1) { clearInterval(id); scene.remove(pg); billboards.splice(billboards.indexOf(pg), 1); gotStone(tex); }
+  }, 50);
+}
+
+// ---------- 说明书：开始时显示；一动就收进动物头像；点头像再展开 ----------
+let helpAuto = true;
+const setHelp = show => { $('help').classList.toggle('hide', !show); $('iconHint').style.display = show ? 'none' : ''; };
+setHelp(true);
+$('icon').addEventListener('mousedown', e => { e.stopPropagation(); helpAuto = false; setHelp($('help').classList.contains('hide')); });
+$('help').addEventListener('mousedown', e => e.stopPropagation());
+
+// ---------- 点击 ----------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); ray.layers.enableAll();   // 跑动的箱子在第 1 层，也要点得到
+let rhinoHint = false;
+let pitch = -0.2, drag = null;   // pitch：低头（负）/ 抬头（正）。默认稍微低一点头，脚前 1 米的地面也看得到
+addEventListener('mousedown', e => { drag = {x: e.clientX, y: e.clientY, moved: false}; });
+addEventListener('mousemove', e => {
+  if (!drag || !(e.buttons & 1)) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) > 6) drag.moved = true;
+  if (drag.moved) { player.yaw -= dx / innerWidth * 3; pitch = THREE.MathUtils.clamp(pitch - dy / innerHeight * 2, -1.1, 0.5); drag.x = e.clientX; drag.y = e.clientY; if (helpAuto) { helpAuto = false; setHelp(false); } }
+});
+addEventListener('mouseup', e => { const d = drag; drag = null; if (d && !d.moved) clickAt(e); });
+function clickAt(e) {
+  if (helpAuto) { helpAuto = false; setHelp(false); }
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const targets = [...boxes.filter(b => !b.opened).flatMap(b => [b.closed, b.run]), ...stones.filter(s => !s.taken && s.out > 0.4).flatMap(s => [s.m, s.m.userData.hit])];
+  const hit = ray.intersectObjects(targets.filter(m => m.visible))[0];
+  if (!hit) return;
+  const hp0 = hit.object.getWorldPosition(new THREE.Vector3());   // 按脚下的距离算（不算高度），走到差不多一步远才点得到
+  const isStone = stones.some(s => s.m && (s.m === hit.object || s.m.userData.hit === hit.object));
+  if (Math.hypot(hp0.x - player.x, hp0.z - player.z) > (isStone ? CONFIG.reachStone : CONFIG.reach)) { toast('Too far away. Get closer.'); return; }
+  const b = boxes.find(b => b.closed === hit.object || b.run === hit.object);
+  if (b) {
+    if (flyY > 0.3) { toast('Land first to grab the box.'); return; }
+    if (RHINO) {   // 犀牛：点一下只能让箱子停住，要冲撞才能打开
+      b.stun = CONFIG.stunTime; b.vx = b.vz = 0; snd.thud(0.3);
+      toast(rhinoHint ? 'Got it! Now charge!' : 'The box freezes! Bow your head (or hold S) and charge into it.'); rhinoHint = true;
+    } else {       // 其他动物：要点三下
+      b.clicks++; b.stun = CONFIG.clickStop; b.vx = b.vz = 0; snd.thud(0.4);
+      if (b.clicks >= CONFIG.clicksToOpen) openBox(b, false);
+      else toast(`The lid won't budge… (${b.clicks} / ${CONFIG.clicksToOpen})`);
+    }
+    return;
+  }
+  const s = stones.find(s => s.m === hit.object || s.m.userData.hit === hit.object);
+  if (s) takeStone(s);
+}
+
+// ---------- 操作（键盘 + 身体动作，和 Eunice 一样，在 js/controls.js）----------
+CTRL.init(ANIMAL, {toast, room: ROOM});
+CTRL.cameraButton($('camBtn'), $('camMsg'));
+let hang = false, leaves = ANIMAL === 'koala' ? 10 : 0, echoT = 0, echoCD = 0;
+const KOALA = ANIMAL === 'koala';
+let hp = CONFIG.hp, hunger = CONFIG.hungerStart, stunT = 0, stunGain = 0, walkT = 0, closeT = 0, hungryHint = 0;
+// 这只动物在这个房间的优点和弱点（PDF 4.5：说明面板要写）
+$('helpPro').innerHTML = {
+  rhino: '<b>Rhino</b>: fastest on the ground, thick skin (150), can charge boxes open. The shaking hardly bothers you.<br><i>Weak</i>: far-away things look blurry (only a little in this bright room). Lean in to see better.',
+  owl:   '<b>Owl</b>: fly to get above the shaking, and spot hidden stones from up there. Turn your head (or A / D) to look around.<br><i>Weak</i>: you can\'t see to the sides. On the ground the quake slows you down.',
+  bat:   '<b>Bat</b>: fly to get above the shaking and spot hidden stones from up there; clap to hear which boxes hold stones; hang upside down to rest (+1 health a second).<br><i>Weak</i>: least health (80). On the ground the quake slows you down.',
+  koala: '<b>Koala</b>: you carry 10 eucalyptus leaves.<br><i>Weak</i>: slowest walker, and when you get hungry you get sleepy: your eyes keep closing. Eat a leaf!',
+}[ANIMAL];
+const hpBar = () => { $('hp').style.width = (hp / CONFIG.hp * 100) + '%'; $('hpTxt').textContent = Math.round(hp) + ' / ' + CONFIG.hp; };
+const huBar = () => { $('hu').style.width = (hunger / CONFIG.hungerMax * 100) + '%'; $('huRow').lastChild.textContent = hunger <= 0 ? 'hungry, sleepy' : 'full'; $('hu').style.background = hunger <= 0 ? '#d9a13a' : '#6fbf4a'; };
+hpBar(); if (KOALA) { $('huRow').style.display = ''; huBar(); }
+addEventListener('keydown', e => { if (e.code === 'KeyH' && KOALA) { hunger = 0; huBar(); toast('(test) The koala is hungry now.'); } });
+$('helpBox').innerHTML = RHINO ? 'Boxes run away! <b>Click</b> one to freeze it, then charge into it to break it open'
+  : 'Boxes run away! Get close and <b>click</b> a box 3 times to open it';
+$('helpW').innerHTML = CTRL.HELP[ANIMAL].replace(/<br><b>A \/ D<\/b>[^<]*/, '').replace('(bursts boxes)', '(breaks boxes open)');
+// 犀牛用 Olivia 画的头像和蹄子，其他动物先用 Eunice 的
+$('hands').src = RHINO ? 'assets/common/paws_rhino.png' : INFO.paws; $('hands').style.display = 'block';
+$('icon').src = RHINO ? 'assets/heads/rhino.png' : INFO.head; $('aname').textContent = INFO.name;
+$('owlmask').style.display = ANIMAL === 'owl' ? 'block' : 'none';
+if (ANIMAL === 'owl') { const dim = document.createElement('div'); dim.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:rgba(0,0,10,.35)'; document.body.appendChild(dim); }   // 猫头鹰：整体画面暗一点（白天太亮）
+const modeText = () => $('mode').textContent = INFO.name + ({rhino: ' · the shaking doesn\'t bother you', owl: ' · the shaking slows you down', bat: hang ? ' · hanging upside down, resting' : ' · the shaking slows you down', koala: ' · the shaking slows you down'}[ANIMAL]);
+modeText();
+const leafRow = () => $('lvrow').textContent = ANIMAL === 'koala' ? '🍃 ' + leaves : '';
+leafRow();
+// 考拉吃叶子：晕一下（不能动），然后饱一阵子（照 Eunice 的 koala.html）
+CTRL.on('eat', () => {
+  if (stunT > 0) return;
+  if (leaves <= 0) { toast('No leaves left.'); return; }
+  leaves--; leafRow(); stunT = CONFIG.leafStun; stunGain = CONFIG.leafGain; closeT = 0; walkT = 0;
+  toast('Munch… eucalyptus!');
+});
+// 蝙蝠倒挂：不能动，每秒回 1 点血（和 Eunice 的考拉房一样，画面不倒过来）；飞着的时候不能挂
+CTRL.on('hang', () => {
+  if (!hang && flyY > 0.3) { toast('Land first, then hang.'); return; }
+  hang = !hang; modeText(); toast(hang ? 'You hang upside down and rest. (+1 health a second)' : 'You let go and stand up.');
+});
+CTRL.on('echo', () => { if (echoCD > 0) return; echoT = 1.2; echoCD = 2; toast('Echo… some boxes sound fuller.'); });   // 蝙蝠：有石头的箱子发黄
+setTimeout(() => toast('The ground won\'t stop shaking.', 3000), 600);
+
+// ---------- 声音（代码合成的占位音，有了真的录音再换）----------
+const snd = (() => {
+  let ac, master, rumbleG, trainG, trainPan, clackG;
+  function init() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = CONFIG.volume; master.connect(ac.destination);
+    const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }   // 低沉的“棕噪声”
+    const src = () => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; };
+    // 地面一直在低低地隆隆响
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 140;
+    rumbleG = ac.createGain(); rumbleG.gain.value = 0.15; src().connect(lp).connect(rumbleG).connect(master);
+    // 火车：哐当哐当，立体声跟着火车的位置走
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 260; bp.Q.value = 0.7;
+    trainG = ac.createGain(); trainG.gain.value = 0; trainPan = ac.createStereoPanner(); trainPan.pan.value = 1;
+    clackG = ac.createGain(); clackG.gain.value = 1;
+    const lfo = ac.createOscillator(), lfoG = ac.createGain(); lfo.frequency.value = 5; lfoG.gain.value = 0.5; lfo.connect(lfoG).connect(clackG.gain); lfo.start();
+    src().connect(bp).connect(clackG).connect(trainG).connect(trainPan).connect(master);
+  }
+  addEventListener('keydown', init); addEventListener('pointerdown', init);
+  const ok = () => ac && ac.state === 'running';
+  return {
+    update(amp, train, pan) {
+      if (!ok()) return;
+      rumbleG.gain.setTargetAtTime(0.12 + amp * 0.12, ac.currentTime, 0.2);
+      trainG.gain.setTargetAtTime(train * 0.9, ac.currentTime, 0.3);
+      trainPan.pan.setTargetAtTime(THREE.MathUtils.clamp(pan, -1, 1), ac.currentTime, 0.2);
+    },
+    thud(v = 0.6) {
+      if (!ok()) return;
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(140, ac.currentTime); o.frequency.exponentialRampToValueAtTime(50, ac.currentTime + 0.15);
+      g.gain.setValueAtTime(v * 0.6, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.25); o.connect(g).connect(master); o.start(); o.stop(ac.currentTime + 0.3);
+    },
+    hop(pan) {
+      if (!ok()) return;
+      const o = ac.createOscillator(), g = ac.createGain(), p = ac.createStereoPanner(); p.pan.value = THREE.MathUtils.clamp(pan, -1, 1); o.frequency.value = 220 + Math.random() * 60;
+      g.gain.setValueAtTime(0.05, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.08); o.connect(g).connect(p).connect(master); o.start(); o.stop(ac.currentTime + 0.1);
+    },
+    pop() {   // 石头滑出来：小小的“咔哒——叮”
+      if (!ok()) return;
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle';
+      o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(1300, t + 0.08);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      o.connect(g).connect(master); o.start(t); o.stop(t + 0.3);
+    },
+    chime() {
+      if (!ok()) return;
+      [660, 990].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.12; o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6); o.connect(g).connect(master); o.start(t); o.stop(t + 0.7); });
+    },
+  };
+})();
+
+// ---------- 地震时间表（自动）----------
+// calm（小震）→ train（火车开过来，3 秒）→ big（大震 6 秒）→ calm ……
+let phase = 'calm', phaseT = rand(CONFIG.firstTrain);
+window.__quakeNow = () => { phase = 'calm'; phaseT = 0; };
+window.__dbg = () => ({stones, player, camera, boxes, THREE});   // 只给自动测试用   // 只给自动测试用，游戏里没有按键
+
+// ---------- 每一帧 ----------
+const player = {x: 0, z: Dz - 1.0, yaw: 0};
+let wob = 0, amp = CONFIG.smallShake, shakeKick = 0, flyY = 0, clarity = 0.3, fovBase = 70, bumpHint = false;
+const clock = new THREE.Clock();
+// 走路的动感：起步 / 停下有加速减速，转身顺滑；头上下起伏、左右轻晃，每一步有脚步声
+//   hz 每秒走几个来回（两步）· bob 头上下起伏（米）· side 左右晃（米）· roll 歪头（弧度）· step 脚步声大小
+const GAIT = {rhino: {hz: 0.7,  bob: 0.04,  side: 0.012, roll: 0.004, step: 0.3},    // 犀牛：最敦实，步子慢、往下沉，几乎不左右晃
+              owl:   {hz: 1.0,  bob: 0.018, side: 0.006, roll: 0.004, step: 0.07},
+              bat:   {hz: 1.05, bob: 0.015, side: 0.005, roll: 0.004, step: 0.05},
+              koala: {hz: 0.65, bob: 0.022, side: 0.012, roll: 0.005, step: 0.1}}[ANIMAL];
+const ACCEL = 7, DECEL = 10, TURN_EASE = 9;   // 越大越“跟手”，越小越“滑”
+let vel = 0, turnVel = 0, stepPh = 0, bobK = 0, lastStepS = 0;
+const right = new THREE.Vector3(), tmp = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const c = CTRL.update(dt);   // 键盘 + 身体动作
+  if (helpAuto && (c.move || c.turn || c.flyLevel)) { helpAuto = false; setHelp(false); }   // 玩家开始行动：说明书收起来
+
+  // 地震
+  phaseT -= dt;
+  if (phaseT <= 0) {
+    if (phase === 'calm') { phase = 'train'; phaseT = CONFIG.trainLead; train.position.z = -60; }
+    else if (phase === 'train') { phase = 'big'; phaseT = CONFIG.quakeLen; rollStones(); toast(RHINO ? 'A train rumbles past. You keep your footing.' : 'Earthquake! It\'s hard to move.'); }
+    else { phase = 'calm'; phaseT = rand(CONFIG.trainGap); }
+  }
+  const big = phase === 'big', trainOn = phase !== 'calm';
+  if (trainOn) train.position.z += (120 + trainL) / (CONFIG.trainLead + CONFIG.quakeLen) * dt;   // 火车从前往后开过去
+  train.visible = trainOn;
+  const trainVol = phase === 'train' ? 1 - phaseT / CONFIG.trainLead : big ? Math.min(1, phaseT / 1.5) : 0;
+  amp += ((big ? CONFIG.bigShake : CONFIG.smallShake) - amp) * Math.min(1, dt * 4);
+
+  // 走路：犀牛不受地震影响；其他动物小震慢一点，大震更慢
+  // 猫头鹰：左右转头（或 A / D）视角跟着转
+  let turn = c.turn;
+  if (ANIMAL === 'owl') {
+    turn += (CTRL.keys.KeyD ? 1 : 0) - (CTRL.keys.KeyA ? 1 : 0);
+    const S = TRACK.state;
+    if (S.ok && S.calibrated && Math.abs(S.yaw) > CONFIG.owlHeadTurn) turn += Math.sign(S.yaw) * Math.min(1, (Math.abs(S.yaw) - CONFIG.owlHeadTurn) * 4);
+    turn = THREE.MathUtils.clamp(turn, -1, 1);
+  }
+  turnVel += (turn - turnVel) * Math.min(1, dt * TURN_EASE);   // 转身慢慢加速、慢慢停
+  player.yaw -= turnVel * CONFIG.turnSpeed * dt;
+
+  // 考拉：饱食度一直往下掉；饿了（0）以后每走几秒就闭一下眼（不能动）
+  if (KOALA) {
+    hunger = Math.max(0, hunger - dt);
+    if (stunT > 0) { stunT -= dt; if (stunT <= 0) { hunger = Math.min(CONFIG.hungerMax, hunger + stunGain); walkT = 0; } }
+    if (closeT > 0) closeT -= dt;
+    huBar();
+    if (hunger <= 0 && t > hungryHint) { toast("You're getting sleepy. Eat a leaf! (W or open your mouth)", 2500); hungryHint = t + 12; }
+  }
+  // 蝙蝠倒挂回血（飞起来就自动松开）
+  if (hang && c.flying) { hang = false; modeText(); }
+  if (hang && hp < CONFIG.hp) { hp = Math.min(CONFIG.hp, hp + CONFIG.hangHeal * dt); hpBar(); }
+  const frozen = stunT > 0 || closeT > 0 || hang;   // 晕着 / 闭着眼 / 倒挂着：不能走
+  renderer.domElement.classList.toggle('dizzy', stunT > 0);
+  const high = c.flying;   // 只要飞起来：地震就影响不到（12/7）
+  const slow = RHINO || high ? 1 : c.flying ? (big ? CONFIG.flyBigSlow : CONFIG.flySmallSlow) : (big ? CONFIG.bigSlow : CONFIG.smallSlow);
+  const baseSpd = (c.flying ? CONFIG.flySpeed : CONFIG.speed) * slow;
+  // 考拉越饿越慢：饱食度低于 hungrySlowFrom 后，速度从 ×1 慢慢降到 ×hungrySlowMin
+  const hungerK = KOALA ? Math.min(1, hunger / CONFIG.hungrySlowFrom) : 1;
+  const spd = baseSpd * (c.charging ? 1 + 0.5 * Math.min(1, c.chargeT / 0.6) : 1) * (CONFIG.hungrySlowMin + (1 - CONFIG.hungrySlowMin) * hungerK);
+  // 考拉饿了东倒西歪：0 = 不晃，1 = 晃得最厉害
+  wob = KOALA ? Math.max(0, 1 - hunger / CONFIG.wobbleFrom) : 0;
+  const sway = Math.sin(t * 1.7) + 0.5 * Math.sin(t * 2.9 + 1);   // 慢慢左右摇摆
+  const mv = frozen ? 0 : c.move;
+  if (KOALA && hunger <= 0 && mv && closeT <= 0) { walkT += dt; if (walkT >= CONFIG.sleepyWalk) { walkT = 0; closeT = CONFIG.sleepyClose; } }
+  const walkYaw = player.yaw + sway * CONFIG.wobbleDrift * wob * (mv ? 1 : 0);   // 走路方向也跟着歪
+  const want = mv * spd;
+  vel += (want - vel) * Math.min(1, dt * (Math.abs(want) > Math.abs(vel) ? ACCEL : DECEL));   // 起步加速、松手减速
+  if (!mv && Math.abs(vel) < 0.02) vel = 0;
+  let nx = player.x - Math.sin(walkYaw) * vel * dt, nz = player.z - Math.cos(walkYaw) * vel * dt;
+  const fly = flyY > 0.8;   // 飞起来就不会被地上的东西挡住
+  if (!fly) ({x: nx, z: nz} = slide(nx, nz, 0.3, nx - player.x, nz - player.z, RHINO));
+  player.x = THREE.MathUtils.clamp(nx, -W + 0.4, W - 0.4);
+  player.z = THREE.MathUtils.clamp(nz, (doorOpen && Math.abs(player.x) < DOOR_W / 2 - 0.3) ? -Dz - 0.5 : -Dz + 0.4, Dz - 0.4);
+  flyY += (c.flyLevel * CONFIG.flyUp - flyY) * Math.min(1, dt * 3);
+  if (player.z < -Dz + 1.2 && Math.abs(player.x) < DOOR_W && !doorOpen && t > doorHint) { toast(`The door is locked. Find all ${TOTAL} stones.`); doorHint = t + 4; }
+  const onGround = flyY < 0.3;
+  right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  snd.update(amp / CONFIG.bigShake, trainVol, ((RAIL_X - player.x) * right.x + (train.position.z - player.z) * right.z) / 6);
+
+  // 箱子：靠近就跑，跑一阵要停下来喘气；速度跟着玩家当前速度，所以一定追得上
+  const bSpeed = baseSpd * (big ? CONFIG.boxRunBig : CONFIG.boxRun);
+  for (const b of boxes) {
+    if (b.opened) continue;
+    const p = b.g.position, dx = p.x - player.x, dz = p.z - player.z, d = Math.hypot(dx, dz) || 0.01;
+    // 只有犀牛冲撞才能撞开
+    if (onGround && RHINO && c.charging && d < CONFIG.bumpDist) { openBox(b, true); continue; }
+    if (onGround && RHINO && !c.charging && d < 0.9 && !bumpHint) { toast('Bow your head (or hold S) and charge to break it open!'); bumpHint = true; }
+    if (b.rest > 0) b.rest -= dt;
+    if (b.stun > 0) b.stun -= dt;
+    let want = 0, wx = 0, wz = 0;
+    if (b.stun > 0) { /* 被点住了，不动 */ }
+    else if (b.rest <= 0 && d < CONFIG.fleeDist) {          // 逃跑：背对玩家，加一点左右乱跑
+      b.wander += (Math.random() - .5) * dt * 4;
+      wx = dx / d + Math.cos(b.wander) * 0.35; wz = dz / d + Math.sin(b.wander) * 0.35; want = bSpeed;
+      b.runT += dt; if (b.runT > CONFIG.runBurst * (big ? 1.4 : 1)) { b.runT = 0; b.rest = CONFIG.restTime; }
+    } else if (big && b.rest <= 0) {                        // 大震时自己也会乱蹦
+      b.wander += (Math.random() - .5) * dt * 3; wx = Math.cos(b.wander); wz = Math.sin(b.wander); want = bSpeed * 0.5;
+    } else b.runT = Math.max(0, b.runT - dt);
+    const m = 1.2;   // 离墙太近就往回推
+    if (p.x < -W + m) wx += (-W + m - p.x) * 1.5; if (p.x > W - m) wx -= (p.x - W + m) * 1.5;
+    if (p.z < -Dz + m) wz += (-Dz + m - p.z) * 1.5; if (p.z > Dz - m) wz -= (p.z - Dz + m) * 1.5;
+    const wl = Math.hypot(wx, wz) || 1;
+    b.vx += (wx / wl * want - b.vx) * Math.min(1, dt * 6); b.vz += (wz / wl * want - b.vz) * Math.min(1, dt * 6);
+    const bx = THREE.MathUtils.clamp(p.x + b.vx * dt, -W + 0.6, W - 0.6), bz = THREE.MathUtils.clamp(p.z + b.vz * dt, -Dz + 0.6, Dz - 0.6);
+    if (!blocked(bx, p.z, 0.4)) p.x = bx; else b.vx *= -0.5;
+    if (!blocked(p.x, bz, 0.4)) p.z = bz; else b.vz *= -0.5;
+    // 换图：跑的时候播 8 帧跑步图，往屏幕左边跑就左右翻过来
+    const sp = Math.hypot(b.vx, b.vz), moving = sp > 0.3;
+    b.closed.visible = !moving; b.run.visible = moving;
+    if (moving) {
+      const f0 = b.frame | 0; b.frame = (b.frame + dt * (6 + sp * 3)) % 8;
+      if ((b.frame | 0) !== f0) { b.run.material.map = RUN[b.frame | 0]; if ((b.frame | 0) % 4 === 3 && d < 8) snd.hop((dx * right.x + dz * right.z) / 4); }
+      b.run.scale.x = (b.vx * right.x + b.vz * right.z) < 0 ? -1 : 1;
+    } else b.closed.position.y = b.closed.geometry.parameters.height / 2 + (big || b.stun > 0 ? Math.abs(Math.sin(t * 18 + p.x)) * 0.05 : 0);
+    const col = echoT > 0 && b.stone ? 0xffe066 : b.stun > 0 ? 0xdde8ff : 0xffffff;   // 蝙蝠回声：有石头的箱子发黄；被点住的箱子发一点蓝
+    b.closed.material.color.set(col); b.run.material.color.set(col);
+  }
+  if (echoT > 0) echoT -= dt; if (echoCD > 0) echoCD -= dt;
+
+  // 石头：走近了才从道具后面滑出来（犀牛远一点就露出、还会自动捡；其他动物要很近、还要点）
+  const revealD = RHINO ? CONFIG.revealRhino : flyY > 0.8 ? CONFIG.revealFly : CONFIG.revealOther;   // 飞起来从上往下看，藏着的石头远一点就看得到
+  for (const s of stones) {
+    if (s.taken) continue;
+    if (s.roll) {   // 大震：滚到别的道具那里（滚的时候看得见）
+      s.roll.t += dt / CONFIG.rollTime; const k = Math.min(1, s.roll.t), e = 1 - (1 - k) * (1 - k), to = s.roll.to.g.position;
+      s.holder.position.set(s.roll.x0 + (to.x - s.roll.x0) * e, Math.sin(k * Math.PI) * 0.15, s.roll.z0 + (to.z - s.roll.z0) * e);
+      s.m.rotation.z = -s.roll.spin * e;
+      if (k >= 1) { scene.remove(s.holder); billboards.splice(billboards.indexOf(s.holder), 1); s.m.rotation.z = 0; s.holder.rotation.set(0, 0, 0); attach(s, s.roll.to); s.roll = null; }
+      continue;
+    }
+    const near = Math.hypot(s.host.g.position.x - player.x, s.host.g.position.z - player.z) < revealD;
+    s.out += ((near ? 1 : 0) - s.out) * Math.min(1, dt * 4); setStoneLocal(s); stonePop(s, dt);
+    if (RHINO && onGround && s.out > 0.85) { s.m.getWorldPosition(tmp); if (Math.hypot(tmp.x - player.x, tmp.z - player.z) < 1.3) takeStone(s); }
+  }
+
+  // 掉灰：平时少，大震时多、快
+  const dustRate = big ? 1 : 0.35;
+  for (let i = 0; i < CONFIG.dust; i++) {
+    if (i / CONFIG.dust > dustRate && dustPos[i * 3 + 1] > WH) continue;
+    dustPos[i * 3 + 1] -= dustV[i] * (big ? 2.2 : 1) * dt;
+    dustPos[i * 3] += (Math.random() - .5) * 0.02;
+    if (dustPos[i * 3 + 1] < 0) newDust(i);
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+
+  // 门：集齐石头后往旁边滑进墙里；走出去就离开
+  if (doorOpen) {
+    door.position.x = Math.min(DOOR_W + 0.05, door.position.x + dt * 1.2);
+    if (!leaving && player.z < -Dz + 0.2) { leaving = true; $('fade').style.opacity = 1; setTimeout(() => { const f = $('fade'); f.style.cssText += ';display:flex;align-items:center;justify-content:center;color:#eee;font-size:26px'; f.textContent = 'Room cleared! (test page: refresh to play again)'; }, 900); }
+  }
+
+  // 犀牛的眼睛：远处不动的东西是糊的（跑起来的箱子看得出在动，所以不糊）。凑近 / 按住 W 看得更远
+  if (RHINO) {
+    clarity += (c.clarity - clarity) * Math.min(1, dt * 5);
+    const sharpR = CONFIG.rhinoSharp + (CONFIG.rhinoSharpLean - CONFIG.rhinoSharp) * Math.max(0, (clarity - 0.3) / 0.7);
+    POST.sharp = sharpR;   // 看清的范围交给整个画面的模糊
+  }
+  if (RHINO) renderer.toneMappingExposure = CONFIG.exposure + CONFIG.rhinoBright * Math.max(0, (clarity - 0.3) / 0.7);   // 凑近：画面变亮
+  // 考拉闭眼：眼皮从上下合上再张开
+  const lid = closeT > 0 ? Math.sin(Math.min(1, (CONFIG.sleepyClose - closeT) / CONFIG.sleepyClose) * Math.PI) * 50 : 0;
+  $('lidT').style.height = $('lidB').style.height = lid + 'vh';
+  fovBase += ((c.charging ? 86 : 70) - fovBase) * Math.min(1, dt * 6);
+  camera.fov = fovBase; camera.updateProjectionMatrix();
+
+  // 震动：犀牛几乎不晃；飞起来减弱
+  if (shakeKick > 0) shakeKick -= dt;
+  const s = amp * CONFIG.shakeBy * (c.flying ? 0.1 : 1) + Math.max(0, shakeKick) * 4;
+  const jx = (Math.sin(t * 23) + Math.sin(t * 37.3) * 0.6 + (Math.random() - .5)) * 0.006 * s;
+  const jy = (Math.sin(t * 29.7) + Math.sin(t * 41.1) * 0.5 + (Math.random() - .5)) * 0.006 * s;
+  const jr = Math.sin(t * 17.3) * 0.0035 * s;
+  // 走路起伏：飞的时候没有
+  const moveK = flyY > 0.3 ? 0 : Math.min(1, Math.abs(vel) / CONFIG.speed);
+  bobK += (moveK - bobK) * Math.min(1, dt * 6);
+  if (moveK > 0.03) stepPh += dt * GAIT.hz * Math.PI * 2 * (0.55 + 0.45 * moveK);
+  const sPh = Math.sin(stepPh), bobY = (0.5 - Math.abs(Math.cos(stepPh))) * 2 * GAIT.bob * bobK, sideOff = sPh * GAIT.side * bobK, stepRoll = sPh * GAIT.roll * bobK;
+  if (bobK > 0.2 && Math.sign(sPh) !== Math.sign(lastStepS) && lastStepS !== 0) snd.thud(GAIT.step * bobK);   // 每落一步：脚步声
+  lastStepS = sPh;
+  camera.position.set(player.x + jx + Math.cos(player.yaw) * sideOff, CONFIG.eye + flyY + jy + bobY + Math.sin(t * 7) * 0.03 * flyY, player.z - Math.sin(player.yaw) * sideOff);
+  const wRoll = Math.sin(t * 1.7) + 0.5 * Math.sin(t * 2.9 + 1);
+  camera.rotation.set(jr * 0.6 + pitch + Math.sin(t * 3.4) * 0.02 * wob, player.yaw + jr * 0.4, jr + wRoll * CONFIG.wobbleRoll * wob + stepRoll);
+  $('hands').style.transform = `translate(${(jx * 900 - sideOff * 600).toFixed(1)}px, ${(jy * 900 - bobY * 500 + (c.charging ? 14 : 0)).toFixed(1)}px) rotate(${(-wRoll * CONFIG.wobbleRoll * wob * 57).toFixed(1)}deg)`;   // 考拉东倒西歪时爪子也跟着歪
+
+  for (const g of billboards) g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z);
+  if (POST) POST.render(); else renderer.render(scene, camera);
+});
+// 大震：一些藏着的石头滚到另一个空的道具那里
+function rollStones() {
+  for (const s of stones) {
+    if (s.taken || s.roll || Math.random() > CONFIG.rollChance) continue;
+    const free = props.filter(p => p.spot && !p.stone && p !== s.host && !p.spot.y);   // 只滚到地上的位置（不会滚上推车）
+    if (!free.length) continue;
+    const to = free[Math.random() * free.length | 0];
+    s.m.getWorldPosition(tmp); s.host.g.remove(s.holder); s.host.stone = null; to.stone = s;
+    scene.add(s.holder); billboards.push(s.holder);
+    s.roll = {t: 0, x0: tmp.x, z0: tmp.z, to, spin: Math.PI * 2 * (1 + Math.random())};
+  }
+}
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (POST) POST.resize(); });
+</script>
+</body>
+</html>
