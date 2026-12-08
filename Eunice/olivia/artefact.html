@@ -108,7 +108,6 @@
 <script src="../js/voice.js"></script>
 <script src="../js/memory.js"></script>
 <script src="../js/card.js"></script>
-<script src="../js/handtune.js"></script>
 <script src="js/controls.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -917,12 +916,8 @@ function becomeHuman() {   // 12/8：变成人手 —— Eunice 画的那双手�
 const HH = (() => {
   const box = document.createElement('div'); box.id = 'humanHands';
   box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .8s';
-  box.innerHTML = '<img src="../ending/hand-l.webp" alt="" style="position:absolute"><img src="../ending/hand-r.webp" alt="" style="position:absolute">';
+  box.innerHTML = '<img src="../ending/hand-l.webp" alt="" style="position:absolute;left:21.5vw;bottom:-17.8vh;height:54vh"><img src="../ending/hand-r.webp" alt="" style="position:absolute;left:64.1vw;bottom:-13vh;height:51vh">';   // 12/8 她调好的位置
   document.body.appendChild(box);
-  const [L, R] = box.querySelectorAll('img');
-  HANDTUNE.attach({ key: 'room5', L, R, unit: 'vw',
-    defaults: { L: { left: 18, bottom: -18, height: 70 }, R: { left: 62, bottom: -18, height: 70 } },
-    onOpen: () => { $('hands').style.display = 'none'; box.style.opacity = 1; } });   // 调的时候直接把人手显示出来
   return { box };
 })();
 $('owlmask').style.display = 'none';

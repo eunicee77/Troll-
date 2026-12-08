@@ -50,12 +50,18 @@
   #rname.in span{opacity:1;transform:none}`;
   document.head.appendChild(css);
 
+  // 12/8：每个房间自己的提示行（图标路径从 assets/ 开始）
+  const ROOM_ROWS = {
+    bat:   [[['@room3-upside/ink1'], 'Hold the mouse → rub ink off', 'mouse']],
+    koala: [[['@room4-koala/leaf-dark'], 'Click a leaf → pick it', 'click']],
+  };
+  const icon = i => i[0] === '@' ? ROOT + 'assets/' + i.slice(1) + (i.includes('leaf') ? '.webp' : '.png') : H + i + '.png';
   function html({ room, animal }) {
     const tip = (TIPS[room] || {})[animal] || (TIPS[room] || {})._ || '';
-    const rows = room === 'artefact' ? [] : (ROWS[animal] || []);
+    const rows = room === 'artefact' ? [] : [...(ROWS[animal] || []), ...(ROOM_ROWS[room] || [])];
     return `<div class="hc-title">${NAMES[room] || ''}</div>
       <p class="hc-tip">Find 5 stones to open the door. ${tip}</p>
-      <div class="hc-rows">${rows.map(([ims, txt, key]) => `<div class="hc-row"><div class="hc-ic">${ims.map(i => `<img src="${H}${i}.png" alt="">`).join('')}</div><b>${txt}</b><small>${key}</small></div>`).join('')}</div>
+      <div class="hc-rows">${rows.map(([ims, txt, key]) => `<div class="hc-row"><div class="hc-ic">${ims.map(i => `<img src="${icon(i)}" alt="">`).join('')}</div><b>${txt}</b><small>${key}</small></div>`).join('')}</div>
       <div class="hc-keys">↑ ↓ walk · ← → turn · drag to look · click to open / pick up</div>
       ${room === 'artefact' ? '' : '<div class="hc-faint">If you faint, the room starts again.</div>'}`;
   }

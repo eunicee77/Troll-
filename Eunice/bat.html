@@ -559,7 +559,7 @@ setTimeout(() => coach({bat: 'clap', owl: 'up', rhino: 'lean', koala: 'mouth'}[A
 // 12/6 "B": the head works like a joystick for height. Tip your head up = rise (more tip = faster),
 // tip it down = sink, head back to normal = stay at that height. Any height between the ground and the top.
 // Keyboard: hold Space to rise, hold Shift to sink.
-const FLY = { dead: 0.05, full: 0.22, rise: 1.7, maxH: 2.3 };   // dead zone, tip for full speed, units/s, top height
+const FLY = { dead: 0.02, full: 0.09,   /* 12/8：头动一点点就有反应 */ rise: 1.7, maxH: 2.3 };   // dead zone, tip for full speed, units/s, top height
 function setFlying(v) { if (v === flying) return; flying = v; toast(v ? 'You take off.' : 'You land.'); }
 function toggleHang() {
   if (ANIMAL !== 'bat' || dead) return;

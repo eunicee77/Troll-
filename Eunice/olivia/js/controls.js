@@ -31,7 +31,7 @@
     nodReset: 0.06,     // 头回到正中间（小于这个）才能再点一次头
     maxFly: 2,          // 最高（0 地上 … 2 高飞）
     // 12/8：飞行改成和 Eunice 的 bat.html 一样 —— 头抬多高就一直往上，低头一直往下（像摇杆），Space 按住上升、Shift 按住下降
-    flyDead: 0.05, flyFull: 0.22, flyRate: 1.5,   // 死区、多歪算全速、每秒升多少层
+    flyDead: 0.02, flyFull: 0.09,   /* 12/8：更灵敏 */ flyRate: 1.5,   // 死区、多歪算全速、每秒升多少层
     swapKeys: true,     // 1 2 3 4 换动物（测试用，正式展示时改成 false）
   };
 

@@ -17,8 +17,8 @@
     jawOpen: 0.42,      // 0..1, how wide the mouth must open (about twice normal talking)
     holdSec: 0.5,       // must stay open this long
     coolSec: 1.2,       // then wait before it can fire again
-    headDown: 0.22,     // rhino: tip the head clearly down this much (vs. normal) to charge
-    chargeHold: 0.35,   // ...and keep it down this long before the charge starts
+    headDown: 0.09,     // 12/8：更灵敏（原来 0.22）。rhino: tip the head clearly down this much (vs. normal) to charge
+    chargeHold: 0.25,   // ...and keep it down this long before the charge starts
     leanVeto: 1.12,     // leaning in closer than this (x normal) never counts as charging — it means "look closer"
     tiltRad: 0.30,      // head tipped sideways this much (about 17°) ...
     tiltHold: 0.35,     // ... held this long = 'tilt' (bat: hang / stand)

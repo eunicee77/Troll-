@@ -10,7 +10,7 @@
   const IMG = ROOT + 'assets/memory/';
   const LINES = ['A piece of… something.', "I've seen this somewhere.", 'Did I… draw this?',
                  "There's someone else in it.", "Why can't I remember him?", 'The kid… is me.'];
-  const ORDER = [1, 5, 3, 4, 2, 6];   // 第几次捡到 → 亮哪一块（piece-N.png 按位置编号；6 是右下角红绳那块）
+  const ORDER = [1, 5, 6, 4, 2, 3];   // 12/8：最后一块固定是有小孩脸的那块（piece-3），配 The kid… is me.   // 第几次捡到 → 亮哪一块（piece-N.png 按位置编号；6 是右下角红绳那块）
 
   // ---- 字体 + 样式 ----
   const fl = document.createElement('link'); fl.rel = 'stylesheet';

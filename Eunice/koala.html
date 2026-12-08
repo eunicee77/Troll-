@@ -667,6 +667,7 @@ function update(dt) {
       let sp = flying() ? C.flySpeed : C.speed;
       if (!KOALA && boostT <= 0 && !flying()) sp *= C.slow;     // hungry for eucalyptus: half speed
       if (charging) sp *= 2.2;
+      if (Math.abs(P.x) < 1.3 && P.z < -0.3 && P.z > -15.7) sp *= 1.6;   // 12/8：过桥快一点
       // 12/6 koala hunger "1+3": below half full it slows down, down to half speed at 0 …
       if (KOALA && !flying() && hunger < C.hungerMax / 2) sp *= 0.5 + 0.5 * hunger / (C.hungerMax / 2);
       const nx = P.x - Math.sin(P.yaw) * f * sp * dt, nz = P.z - Math.cos(P.yaw) * f * sp * dt;
@@ -688,7 +689,7 @@ function update(dt) {
   if (INFO.fly && TRACK.state.ok && TRACK.state.calibrated && !paused) {
     flyCool -= dt;
     const hd = TRACK.state.headDown;
-    if (flyCool <= 0 && !hanging && ((P.mode === 'walk' && hd < -0.12) || (P.mode === 'top' && hd > 0.12))) { climb(); flyCool = 1.5; }
+    if (flyCool <= 0 && !hanging && ((P.mode === 'walk' && hd < -0.05) || (P.mode === 'top' && hd > 0.05))   /* 12/8：更灵敏 */) { climb(); flyCool = 1.5; }
   }
   // rhino: hold S, or tip your head down, to charge; look up again to stop
   const wasCharging = charging;

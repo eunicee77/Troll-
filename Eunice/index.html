@@ -65,7 +65,8 @@ canvas.rain{position:absolute;inset:0;pointer-events:none;}
 .glue{position:absolute;pointer-events:none;opacity:0;transition:opacity .3s;mix-blend-mode:screen;}
 #hand{position:absolute;left:0;bottom:0;width:1920px;height:1080px;pointer-events:none;transition:transform .6s cubic-bezier(.4,0,.2,1);}
 /* 12/8：开场的手也换成 Eunice 画的那双（和房间 5、结局同一双，右手有红绳） */
-#hand img{position:absolute;bottom:-175px;height:700px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+#hand img{position:absolute;width:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+#hand .hl{left:433px;bottom:-164px;height:552px}#hand .hr{left:1245px;bottom:-138px;height:535px}   /* 12/8 她调好的位置 */
 
 #hand.down{transform:translateY(560px);}
 #end{position:absolute;inset:0;background:#111;color:#eee;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:44px;z-index:50;text-align:center}
@@ -147,7 +148,6 @@ body.test #tools{display:flex}
 <script src="js/flow.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/memory.js"></script>
-<script src="js/handtune.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -265,8 +265,11 @@ function enter3(){chosen=null;$('stickers').innerHTML='';$('hits').innerHTML='';
   $('paws').classList.remove('up');$('banner').classList.remove('show');$('btns').classList.remove('show');
   const start=()=>STICKERS.forEach(makeSticker);
   bg.complete?start():bg.onload=start;
-  later(async()=>{await MEMORY.say('Hello?',{keep:true});const e=$('sub2');e.style.opacity=.55;blip('echo');   // 回声：下面一行更淡
-    await VOICE.say(e,'…hello…',{echo:true,vol:.5,pitch:.92});setTimeout(()=>{e.style.opacity=0;document.getElementById('sub').style.opacity=0},2200);},900);}
+  later(async()=>{await MEMORY.say('Hello?',{keep:true});const e=$('sub2');blip('echo');
+    // 12/8：回声重复几遍，一遍比一遍淡、一遍比一遍轻
+    for(const [op,vol] of [[.55,.5],[.38,.32],[.24,.2],[.13,.11]]){e.style.opacity=op;await VOICE.say(e,'…hello…',{echo:true,vol,pitch:.92});await new Promise(r=>setTimeout(r,350));}
+    e.style.opacity=0;document.getElementById('sub').style.opacity=0;await new Promise(r=>setTimeout(r,700));
+    if(!chosen)MEMORY.say('Peel one off…',{hold:5000});},900);}   // 12/8：撕贴纸提示，像心里话
 
 function wallMatrix(S){const r=Math.PI/180,a=S.ax*r,b=S.ay*r;
   return new DOMMatrix([S.sx*Math.cos(a),S.sx*Math.sin(a),Math.sin(b),Math.cos(b),0,0]);}
@@ -361,10 +364,6 @@ $('endBtn').onclick=()=>{location.hash='';$('end').style.display='none';go(1);};
 addEventListener('pointerdown',()=>ac(),{once:true});
 if(/test/.test(location.search))document.body.classList.add('test');
 {const e=document.createElement('div');e.id='sub2';document.body.appendChild(e);}
-// 12/8 测试版：右上角「调整手」，拖两只手 / 滑杆调，复制数值发给 Claude
-HANDTUNE.attach({key:'opening',L:document.querySelector('#hand .hl'),R:document.querySelector('#hand .hr'),unit:'px',scale:()=>SCALE,
-  defaults:{L:{left:430,bottom:-175,height:577},R:{left:1241,bottom:-175,height:577}},
-  onOpen:()=>{if(!document.getElementById('s3').classList.contains('on'))go(3);$('hand').classList.remove('down');}});   // 回声那一行（放在 body 上，不跟着舞台缩放）
 go(1);
 }
 </script>
