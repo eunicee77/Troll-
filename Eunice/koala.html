@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Troll · Smellyland</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE  playful hand-made level
    IDEA   a paper-cutout diorama of a foggy river crossing by the Hogsmill
@@ -13,7 +13,7 @@
    COLOUR fog grey-green, red health, green hunger
    TYPE   Patrick Hand; LAYOUT HUD top-left, counters top-right, paws bottom */
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#cfd3d1;font:18px/1.3 'Patrick Hand',system-ui,sans-serif;color:#222;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfd3d1;font:16px/1.4 -apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;color:#222;-webkit-user-select:none;user-select:none}
 #game{position:fixed;inset:0;touch-action:none}#game canvas{display:block;width:100%;height:100%}
 #game.stun{animation:wob .25s infinite alternate}
 @keyframes wob{from{transform:rotate(-1.2deg) scale(1.03)}to{transform:rotate(1.2deg) scale(1.03)}}
@@ -81,7 +81,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfd3d1;font:18px/1.3 
 <div id="hint"></div>
 <div id="reveal"><img src="assets/room4-koala/stone-mossy.webp" alt=""><span>Just a stone. He likes collecting them.</span></div>
 <div id="keys"></div>
-<a id="back" href="index.html">← Opening</a>
+<a id="back" href="index.html" style="display:none">← Opening</a>
 
 <div id="start" class="modal on"><div class="card" id="startCard">
   <div id="startTop"></div>
@@ -112,10 +112,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfd3d1;font:18px/1.3 
 
 <script src="js/flow.js"></script>
 <script src="js/tracking.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/card.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
 const ROOM = FLOW.here('koala', 'koala'), A = ROOM.animal, INFO = ROOM.info, KOALA = A === 'koala';
+MEMORY.setup(ROOM);   // 12/8：这个房间有几块特殊石头（3 / 2）
 const C = {
   eye: 1.0, reach: 3.2,
   speed: { koala: 2.2, rhino: 3.8, owl: 3.0, bat: 3.0 }[A], flySpeed: 4.0, turn: 2.1,
@@ -126,7 +130,7 @@ const C = {
   slow: 0.5, leafFreeze: 4, leafBoost: 8,
   flyHeight: 3.2, climbHeight: 3.6, climbTime: 1.2, chargeTime: 1.4,
   treeLeaves: 12, groundLeaves: 4, canopyLeaves: 4, stones: 5,
-  edge: { x: 10, zNear: 5, zFar: -33 },      // 12/5: smaller banks so the room is quick to play
+  edge: { x: 9, zNear: 4.6, zFar: -25 },   // 12/8：河和桥缩短 1/3（24 → 16），草地也小一点      // 12/5: smaller banks so the room is quick to play
 };
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -142,19 +146,12 @@ $('hungerRow').style.display = KOALA ? '' : 'none';
 $('owlmask').style.display = A === 'owl' ? 'block' : 'none';
 $('lv').textContent = leaves;
 const ACT = { koala: 'W / open mouth: eat a leaf · Space: climb the tree', rhino: 'W / lean in: see better · S / head down: charge',
-  owl: 'Space / look up: fly · Space / look down: land · W: eat a leaf', bat: 'Space / look up: fly · Space / look down: land · W: eat a leaf · S / tip head to one side: hang upside down (rest, +1 health a second)' }[A];
+  owl: 'Space / look up: fly · Space / look down: land · W: eat a leaf', bat: 'Space / look up: fly · Space / look down: land · W: eat a leaf' }[A];
 $('keys').textContent = '↑ ↓ walk · ← → turn · drag to look · click to open / pick up · ' + ACT;
-$('startTop').innerHTML = KOALA
-  ? '<img class="full" src="assets/room4-koala/title.webp" alt="Smellyland. Your home ground! The fog can\'t hurt you. Climb the tree.">'
-  : '<h2>Smellyland</h2><p>The fog is poisonous. Eucalyptus leaves help.</p>';
-$('panelTop').innerHTML = KOALA
-  ? '<img class="full" src="assets/room4-koala/panel-koala.webp" alt="Koala. Strengths: immune to poison gas, carries 10 leaves. Weakness: slowest walker, gets sleepy when hungry.">'
-  : `<img src="${INFO.head}" alt="" style="height:110px"><h2>${INFO.name}</h2>`;
-$('panelRoom').innerHTML = {
-  koala: '<b>In this room:</b> your home ground! The fog can\'t hurt you. Climb the tree by the bridge.',
-  rhino: '<b>In this room:</b> the fog hurts you slowly (thick skin). Charge into the tree by the bridge to knock its box down. Leaves let you walk at full speed.',
-  owl: '<b>In this room:</b> the fog hurts, more when you fly. Fly up to the box in the tree by the bridge. Leaves let you walk at full speed.',
-  bat: '<b>In this room:</b> the fog hurts you fast. Fly up to the box in the tree by the bridge. Leaves let you walk at full speed.' }[A]
+// 12/8：统一的图标卡片（js/card.js），不再用手写图片 title.webp / panel-koala.webp
+$('startTop').innerHTML = CARD.html({ room: 'koala', animal: A });
+$('panelTop').innerHTML = CARD.html({ room: 'koala', animal: A });
+$('panelRoom').innerHTML = '';   // 12/8：房间提示已经在卡片里
   + '<br><span class="small">' + ACT + '</span>';
 $('next').textContent = ROOM.last ? 'Finish →' : 'Next room →';
 
@@ -178,10 +175,11 @@ const T = {};
 const mgr = new THREE.LoadingManager();
 const loader = new THREE.TextureLoader(mgr);
 names.forEach(n => { T[n] = loader.load('assets/room4-koala/' + n + '.webp'); T[n].encoding = THREE.sRGBEncoding; });
+T['lotus-side'] = loader.load('assets/room4-koala/lotus-side.png'); T['lotus-side'].encoding = THREE.sRGBEncoding;   // 12/8：她画的荷叶
 
 const targets = [], obst = [], fogs = [], leafSprites = [], grass = [], bills = [], movers = [];
 let water, TREE, skyDark = [], bridge, treeBox, flow = [];
-const ROCKS = [[5.5, -5], [-6.5, -9.5], [8, -19], [-8.5, -4], [9, -14]];   // mossy rocks in the stream
+const ROCKS = [[5.5, -3.3], [-6.5, -6.3], [8, -12.7], [-8.5, -2.7], [9, -9.3]];   // mossy rocks in the stream
 
 function tile(n, rx, ry, rot) {
   const t = T[n].clone(); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding;
@@ -219,18 +217,16 @@ function build() {
   const E = C.edge;
   // ground, water, bridge
   plane(90, 16, tile('grass2', 30, 5.5), 0, 0, 8, { flat: 1 });
-  plane(90, 40, tile('grass2', 30, 13), 0, 0, -44, { flat: 1 });
-  water = plane(90, 24, tile('water2', 22, 6), 0, -0.7, -12, { flat: 1 });
+  plane(90, 40, tile('grass2', 30, 13), 0, 0, -36, { flat: 1 });
+  water = plane(90, 16, tile('water2', 22, 4), 0, -0.7, -8, { flat: 1 });
   plane(90, 0.76, tile('wall', 30, 1), 0, -0.32, 0, { ry: Math.PI });
-  plane(90, 0.76, tile('wall', 30, 1), 0, -0.32, -24);
-  bridge = new THREE.Group(); bridge.position.set(0, 0, -12); scene.add(bridge);
-  plane(2.2, 25.2, tile('planks', 1, 17), 0, 0.08, 0, { flat: 1, parent: bridge });
-  // one plank is missing in the middle of the bridge
-  const gap = plane(2.0, 0.42, canvasTex(8, 8, (g) => { g.fillStyle = '#26332f'; g.fillRect(0, 0, 8, 8); }), 0, 0.09, -2.6, { flat: 1, parent: bridge });
-  gap.material.opacity = 0.85; gap.material.transparent = true;
+  plane(90, 0.76, tile('wall', 30, 1), 0, -0.32, -16);
+  bridge = new THREE.Group(); bridge.position.set(0, 0, -8); scene.add(bridge);
+  plane(2.2, 17.2, tile('planks', 1, 12), 0, 0.08, 0, { flat: 1, parent: bridge });
+  // 12/8：桥中间那条黑色（缺木板）去掉了
   [-1.1, 1.1].forEach(sx => {
-    [0.95, 0.55].forEach(h => plane(25.2, 0.07, tile('rail', 8, 1), sx, h, 0, { ry: Math.PI / 2, ds: 1, tr: 1, parent: bridge }));
-    for (let z = 12.4; z >= -12.4; z -= 2.52) plane(0.08, 1.0, tile('rail', 1, 1, Math.PI / 2), sx, 0.5, z, { ds: 1, tr: 1, parent: bridge });
+    [0.95, 0.55].forEach(h => plane(17.2, 0.07, tile('rail', 6, 1), sx, h, 0, { ry: Math.PI / 2, ds: 1, tr: 1, parent: bridge }));
+    for (let z = 8.4; z >= -8.4; z -= 2.4) plane(0.08, 1.0, tile('rail', 1, 1, Math.PI / 2), sx, 0.5, z, { ds: 1, tr: 1, parent: bridge });
   });
   // sky on four sides: a light sky, with a dark sky over it that shows as the fog thickens
   [[0, -64, 0], [0, 30, Math.PI], [-46, -17, Math.PI / 2], [46, -17, -Math.PI / 2]].forEach(([x, z, r]) => {
@@ -246,8 +242,8 @@ function build() {
   ct.userData = { type: 'tree' }; targets.push(ct); obst.push({ x: TREE.x, z: TREE.z, r: 0.5 });
 
   // boxes: start bank, bridge middle, up the tree, far bank x3
-  const boxSlots = [[5.5, 0, 3.6], [0, 0.08, -12], [TREE.x + 0.25, 3.55, TREE.z + 0.35], [-5, 0, -27.5], [4.5, 0, -30.2], [-2, 0, -31.8]];
-  const spotSlots = [[2.5, -0.3, -8], [-3.0, -0.27, -17], [-7.5, 0, 3.8], [8, 0, 2.8], [7, 0, -26.5], [-8, 0, -31], [-8.5, 0, -26.8], [2.5, 0, -32.2], [8.5, 0, -31.5]];
+  const boxSlots = [[5.5, 0, 3.6], [0, 0.08, -8], [TREE.x + 0.25, 3.55, TREE.z + 0.35], [-5, 0, -19.5], [4.5, 0, -22.2], [-2, 0, -23.8]];
+  const spotSlots = [[-7, 0, 3.6], [7.5, 0, 2.8], [7, 0, -18.5], [-7.8, 0, -23], [-8, 0, -18.8], [2.5, 0, -24.2], [8, 0, -23.5]];   // 12/8：水里那两个捡不到，去掉
   const boxes = boxSlots.map((p, i) => {
     const s = sprite(T['box-closed2'], 0.75, ...p, false, i === 2 ? { fixed: 0 } : {});
     s.userData = { type: 'box', open: false, stone: null, tree: i === 2 };
@@ -257,17 +253,17 @@ function build() {
     return s;
   });
   // rocks in the stream (stones can sit on top), and some mossy ones
-  sprite(T['rock-big'], 0.55, 2.7, -0.72, -8);
-  sprite(T['rock-big'], 0.6, -3.2, -0.72, -17, true);
+  sprite(T['rock-big'], 0.55, 2.7, -0.72, -5.3);
+  sprite(T['rock-big'], 0.6, -3.2, -0.72, -11.3, true);
   ROCKS.forEach(([x, z]) => sprite(T['stone-mossy'], rand(0.35, 0.6), x, -0.74, z, Math.random() < 0.5));
   spotSlots.forEach(p => obst.push({ x: p[0], z: p[2], r: 0.3, s: 1 }));
 
   // 5 stones in random slots; the dark one is the special (memory) stone
   const slots = boxes.map(b => ({ box: b })).concat(spotSlots.map(p => ({ spot: p })));
   slots.sort(() => Math.random() - 0.5);
-  const sp = Math.floor(Math.random() * C.stones);
+  const SPECIAL = MEMORY.pickSpecial(C.stones);   // 12/8：特殊石头数量由 memory.js 统一分配
   slots.slice(0, C.stones).forEach((s, i) => {
-    const special = i === sp;
+    const special = SPECIAL.has(i);
     if (s.box) s.box.userData.stone = { special };
     else { const st = sprite(special ? T['stone-special'] : T['stone-mossy'], special ? 0.24 : 0.26, ...s.spot); st.userData = { type: 'stone', special }; targets.push(st); }
   });
@@ -280,18 +276,18 @@ function build() {
   }
   for (let i = 0; i < 8; i++) tree(rand(-15, 15), rand(6.8, 11), rand(5, 8));
   for (let i = 0, n = 0; n < 20 && i < 400; i++) {
-    const x = rand(-16, 16), z = rand(-25.5, -42);
-    if ((Math.abs(x) < 3.5 && z > -29) || !free(x, z, 2.2)) continue; tree(x, z, rand(5, 8.5)); n++;
+    const x = rand(-16, 16), z = rand(-17.5, -34);
+    if ((Math.abs(x) < 3.5 && z > -21) || !free(x, z, 2.2)) continue; tree(x, z, rand(5, 8.5)); n++;
   }
   // tree stumps
   for (let i = 0, n = 0; n < 7 && i < 200; i++) {
-    const x = rand(-9, 9), z = Math.random() < 0.4 ? rand(1, 4.5) : rand(-25.5, -32.5);
+    const x = rand(-9, 9), z = Math.random() < 0.4 ? rand(1, 4.5) : rand(-17.5, -24.5);
     if (Math.abs(x) < 2 || !free(x, z, 1.6)) continue;
     sprite(T.stump, rand(0.5, 0.8), x, 0, z, Math.random() < 0.5); obst.push({ x, z, r: 0.45 }); n++;
   }
   // edge of the room: a thick wall of bushes (and the fog gets thicker there too)
   for (let z = E.zNear + 0.6; z >= E.zFar - 0.6; z -= 1.1) for (const sx of [-1, 1]) {
-    if (z < -0.2 && z > -23.8) continue;                               // no bushes over the water
+    if (z < -0.2 && z > -15.8) continue;                               // no bushes over the water
     sprite(T.bush, rand(1.3, 1.9), sx * (E.x + rand(0.6, 1.4)), 0, z + rand(-0.3, 0.3), Math.random() < 0.5);
   }
   for (let x = -E.x - 1; x <= E.x + 1; x += 1.1) {
@@ -299,19 +295,20 @@ function build() {
     sprite(T.bush, rand(1.4, 2.0), x + rand(-0.3, 0.3), 0, E.zFar - rand(0.6, 1.3), Math.random() < 0.5);
   }
   // lily pads in the stream, bobbing gently
-  for (let i = 0; i < 22; i++) {
-    const x = rand(-10, 10), z = rand(-1.5, -22.5);
+  for (let i = 0; i < 12; i++) {   // 12/8：少放几片，不铺满；其中几片换成她画的荷叶（侧面带水滴）
+    const x = rand(-10, 10), z = rand(-1.5, -14.5);
     if (Math.abs(x) < 1.6) continue;
-    const l = sprite(T.lilypad, rand(0.35, 0.65), x, -0.72, z, Math.random() < 0.5);
+    const lotus = i % 3 === 0;
+    const l = sprite(lotus ? T['lotus-side'] : T.lilypad, lotus ? rand(0.55, 0.8) : rand(0.35, 0.65), x, -0.72, z, Math.random() < 0.5);
     movers.push({ o: l, by: -0.72, ph: rand(0, 6), kind: 'bob' });
   }
   // signs: nature reserve board on this bank, sewage works fence + warning on the far bank
   const board = (w, h, draw) => canvasTex(w, h, draw);
   const reserve = board(512, 300, (g, w, h) => {
     g.fillStyle = '#5b3f26'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2e1f12'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
-    g.fillStyle = '#efe5c8'; g.textAlign = 'center'; g.font = '44px "Patrick Hand", sans-serif';
+    g.fillStyle = '#efe5c8'; g.textAlign = 'center'; g.font = '44px Helvetica, Arial, sans-serif';
     g.fillText('HOGSMILL', w / 2, 90); g.fillText('NATURE RESERVE', w / 2, 145);
-    g.font = '30px "Patrick Hand", sans-serif'; g.fillText('Please keep to the path', w / 2, 215); g.fillText('and close the gate', w / 2, 255);
+    g.font = '30px Helvetica, Arial, sans-serif'; g.fillText('Please keep to the path', w / 2, 215); g.fillText('and close the gate', w / 2, 255);
   });
   const post = board(32, 256, (g, w, h) => { g.fillStyle = '#4a321d'; g.fillRect(0, 0, w, h); });
   sprite(post, 1.0, 3.4, 0, 1.2); sprite(reserve, 0.75, 3.4, 0.85, 1.2); obst.push({ x: 3.4, z: 1.2, r: 0.4 });
@@ -326,8 +323,8 @@ function build() {
     for (let i = -h; i < w; i += 26) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i + h, 0); g.lineTo(i, h); g.stroke(); }
     g.fillStyle = '#5e6466'; g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h); g.fillRect(0, 0, w, 8);
   });
-  for (let x = 2; x < 9; x += 3) plane(3, 1.6, fence, x + 1.5, 0.8, -33.4, { tr: 1, ds: 1 });
-  plane(1.1, 0.73, warn, 5.5, 1.1, -33.3, { ds: 1 });
+  for (let x = 2; x < 9; x += 3) plane(3, 1.6, fence, x + 1.5, 0.8, -25.4, { tr: 1, ds: 1 });
+  plane(1.1, 0.73, warn, 5.5, 1.1, -25.3, { ds: 1 });
   // an old lantern on the bridge-head post, swinging a little
   const lantern = board(128, 192, (g, w, h) => {
     g.strokeStyle = '#222'; g.lineWidth = 6; g.beginPath(); g.arc(64, 30, 18, Math.PI, 0); g.stroke();
@@ -343,7 +340,7 @@ function build() {
   // fallen eucalyptus leaves (grass leaves a small gap around them)
   const groundLeaves = [];
   for (let i = 0; groundLeaves.length < C.groundLeaves && i < 600; i++) {
-    const x = rand(-9, 9), z = Math.random() < 0.4 ? rand(0.6, 4.5) : rand(-25, -32.5);
+    const x = rand(-9, 9), z = Math.random() < 0.4 ? rand(0.6, 4.5) : rand(-17, -24.5);
     if (Math.abs(x) < 1.8 || !free(x, z, 1.0) || groundLeaves.some(g => Math.hypot(g[0] - x, g[1] - z) < 2)) continue;
     groundLeaves.push([x, z]);
   }
@@ -353,9 +350,9 @@ function build() {
   const addG = (x, z, h) => { if (Math.abs(x) < 1.5 || !clear(x, z)) return; spots[Math.floor(Math.random() * 3)].push([x, z, h, Math.random() < 0.5 ? -1 : 1]); };
   for (let x = -12; x <= 12; x += 1.0) {
     for (let z = 0.3; z <= 6; z += 1.0) addG(x + rand(-0.45, 0.45), z + rand(-0.3, 0.45), rand(0.35, 0.8));
-    for (let z = -24.4; z >= -35; z -= 1.0) addG(x + rand(-0.45, 0.45), z + rand(-0.45, 0.3), rand(0.35, 0.85));
+    for (let z = -16.4; z >= -27; z -= 1.0) addG(x + rand(-0.45, 0.45), z + rand(-0.45, 0.3), rand(0.35, 0.85));
     addG(x + rand(0, 0.5), rand(0.12, 0.3), rand(0.4, 0.7));
-    addG(x + rand(0, 0.5), rand(-24.3, -24.12), rand(0.4, 0.7));
+    addG(x + rand(0, 0.5), rand(-16.3, -16.12), rand(0.4, 0.7));
   }
   spotSlots.filter(p => p[1] === 0).forEach(p => { for (let k = 0; k < 5; k++) { const ang = k / 5 * Math.PI * 2 + rand(0, 1); addG(p[0] + Math.cos(ang) * rand(0.35, 0.6), p[2] + Math.sin(ang) * rand(0.35, 0.6), rand(0.4, 0.7)); } });
   const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
@@ -373,7 +370,7 @@ function build() {
     l.userData = { type: 'leaf', by: y, ph: rand(0, 6), amp: ground ? 0 : 0.05 }; targets.push(l); leafSprites.push(l);
   };
   [[-3.6, 4.3, 1.75], [-2.0, 4.6, 1.75], [-3.1, 5.0, 1.75], [-2.4, 3.9, 1.8]].forEach(p => leafAt(...p, false, true));
-  const trunks = obst.filter(o => o.r === 0.45 && Math.abs(o.x) < 10 && o.z < 5 && o.z > -33 && !boxSlots.some(b => b[0] === o.x)).sort(() => Math.random() - 0.5);
+  const trunks = obst.filter(o => o.r === 0.45 && Math.abs(o.x) < 10 && o.z < 5 && o.z > -25 && !boxSlots.some(b => b[0] === o.x)).sort(() => Math.random() - 0.5);
   groundLeaves.forEach(([x, z]) => leafAt(x, 0.02, z, true));
   for (let i = 0, n = 0; n < C.treeLeaves && i < trunks.length * 2; i++) {
     const t = trunks[i % trunks.length];
@@ -382,7 +379,7 @@ function build() {
   // drifting fog puffs, thickest over the bridge
   for (let i = 0; i < 26; i++) {
     const overBridge = i < 14;
-    const f = sprite(T['fog-light'], rand(2.5, 4), rand(-8, 8), rand(-0.2, 1), overBridge ? rand(-2, -22) : rand(-26, 6), false, { at: 0, dw: false });
+    const f = sprite(T['fog-light'], rand(2.5, 4), rand(-8, 8), rand(-0.2, 1), overBridge ? rand(-2, -14.5) : rand(-18, 6), false, { at: 0, dw: false });
     f.userData = { v: rand(0.15, 0.45) }; fogs.push(f);
   }
   // ---- flowing water: two layers of light streaks sliding downstream at different speeds ----
@@ -399,12 +396,12 @@ function build() {
   });
   flow = [[streaks(70, 0.55, 7), 0.045, -0.688], [streaks(40, 0.35, 99), 0.075, -0.684]].map(([tex, v, y]) => {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(12, 3.4);
-    const m = plane(90, 24, tex, 0, y, -12, { flat: 1, tr: 1, dw: false });
+    const m = plane(90, 16, tex, 0, y, -8, { flat: 1, tr: 1, dw: false });
     m.material.alphaTest = 0; m.userData.v = v; return m;
   });
   // leaves and twigs floating downstream (flat on the water)
   for (let i = 0; i < 16; i++) {
-    const l = plane(0.22, 0.09, T['leaf-light'], rand(-30, 30), -0.68, rand(-1.5, -22.5), { flat: 1, tr: 1, dw: false, ds: 1 });
+    const l = plane(0.22, 0.09, T['leaf-light'], rand(-30, 30), -0.68, rand(-1.5, -14.5), { flat: 1, tr: 1, dw: false, ds: 1 });
     l.rotation.z = rand(0, Math.PI * 2);
     movers.push({ o: l, kind: 'drift', v: rand(0.35, 0.7), spin: rand(-0.4, 0.4), ph: rand(0, 6) });
   }
@@ -412,7 +409,7 @@ function build() {
   const foamTex = canvasTex(128, 64, (g) => {
     for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(250,252,252,${0.25 + Math.random() * 0.5})`; g.beginPath(); g.ellipse(10 + Math.random() * 108, 20 + Math.random() * 24, 3 + Math.random() * 9, 2 + Math.random() * 4, 0, 0, Math.PI * 2); g.fill(); }
   });
-  [[2.7, -8, 0.7], [-3.2, -17, 0.8], ...ROCKS.map(([x, z]) => [x, z, 0.5])].forEach(([x, z, w]) => {
+  [[2.7, -5.3, 0.7], [-3.2, -11.3, 0.8], ...ROCKS.map(([x, z]) => [x, z, 0.5])].forEach(([x, z, w]) => {
     for (let k = 0; k < 2; k++) {
       const f = plane(w * 1.6, w * 0.7, foamTex, x - 0.25 + k * 0.1, -0.686 + k * 0.001, z, { flat: 1, tr: 1, dw: false });
       movers.push({ o: f, kind: 'foam', ph: rand(0, 6) + k * 2, bx: x - 0.25 + k * 0.1 });
@@ -429,7 +426,7 @@ function build() {
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { g.beginPath(); g.ellipse(64 + sx * 26, 30 + sy * 7, 26, 7, sx * sy * 0.25, 0, Math.PI * 2); g.fill(); g.stroke(); });
     g.fillStyle = '#2f5d6b'; g.fillRect(60, 18, 8, 40); g.beginPath(); g.arc(64, 18, 6, 0, Math.PI * 2); g.fill();
   });
-  for (let i = 0; i < 4; i++) movers.push({ o: sprite(fly, 0.14, 0, 0, 0, false, { dw: false }), kind: 'dragonfly', ph: rand(0, 20), cx: rand(-8, 8), cz: rand(-4, -20) });
+  for (let i = 0; i < 4; i++) movers.push({ o: sprite(fly, 0.14, 0, 0, 0, false, { dw: false }), kind: 'dragonfly', ph: rand(0, 20), cx: rand(-8, 8), cz: rand(-3, -13) });
   const ringTex = canvasTex(128, 128, (g) => { g.strokeStyle = 'rgba(235,245,250,.9)'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.stroke(); });
   for (let i = 0; i < 4; i++) {
     const r = plane(1, 1, ringTex, 0, -0.69, 0, { flat: 1, tr: 1, dw: false });
@@ -439,7 +436,7 @@ function build() {
   $('go').disabled = false; $('cam').disabled = false; $('cam').textContent = 'Allow camera';
   renderer.setAnimationLoop(loop);
 }
-mgr.onLoad = build;
+mgr.onLoad = () => { build(); CARD.title('koala'); };   // 12/8：图片都载入好了，先浮出房间名
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 let lastYaw = null;
@@ -455,7 +452,7 @@ function placeGrass() {
 function walkable(x, z) {
   const E = C.edge;
   if (Math.abs(x) > E.x || z > E.zNear || z < E.zFar) return false;   // invisible wall behind the bushes
-  if (z >= 0 || z <= -24) return true;
+  if (z >= 0 || z <= -16) return true;
   return Math.abs(x) < 1.0;                                            // only the bridge crosses the water
 }
 function blocked(x, z) { return obst.some(o => Math.hypot(o.x - x, o.z - z) < o.r); }
@@ -473,7 +470,7 @@ function interact(nx, ny) {
   const d = o.userData.type === 'tree' ? Math.hypot(P.x - TREE.x, P.z - TREE.z) : camera.position.distanceTo(c);
   if (d > C.reach) { hint('Too far, walk closer'); return; }
   const u = o.userData;
-  if (u.type === 'leaf') { o.visible = false; leaves++; hint('+1 leaf'); }
+  if (u.type === 'leaf') { o.visible = false; leaves++; hint('+1 leaf'); pickSound(); }
   else if (u.type === 'stone') { o.visible = false; collect(u.special); }
   else if (u.type === 'tree') climb();
   else if (u.type === 'box' && !u.open) openBox(o);
@@ -511,12 +508,9 @@ function collect(special) {
   lostT = 0; if (spark) spark.visible = false;
   stones++; $('st').textContent = stones;
   if (stones >= C.stones) winPending = true;
-  if (special) { open('memory'); }
-  else {
-    $('reveal').classList.add('on'); $('reveal').querySelector('span').textContent = `Just a stone. He likes collecting them. (${stones} / 5)`;
-    clearTimeout(collect.t); collect.t = setTimeout(() => $('reveal').classList.remove('on'), 2600);
-    if (winPending) setTimeout(() => open('win'), 2700);
-  }
+  MEMORY.stone(special, 'assets/room4-koala/stone-special.webp').then(() => {   // 12/8：特殊 → 拼图 + 字幕；普通 → Just a stone.
+    if (winPending && !dead) { dead = true; paused = true; $('black').textContent = ''; $('black').style.opacity = 1; setTimeout(() => FLOW.next(ROOM), 1200); }   // 5 块齐了：直接去下一个房间
+  });
 }
 function open(id) { paused = true; $(id).classList.add('on'); }
 function close(id) {
@@ -575,6 +569,13 @@ function climb() {
     P.to = { x: TREE.x + (P.x - TREE.x) / d * 0.9, z: TREE.z + (P.z - TREE.z) / d * 0.9 };
   } else if (P.mode === 'top') { P.mode = 'down'; P.anim = 0; }
 }
+// 12/8：摘叶子的声音（她录的 12.9 秒，每次随机放其中 1.6 秒）
+const pickAudio = new Audio('assets/audio/koala-picking-leaves.m4a');
+function pickSound() {
+  const a = pickAudio; clearInterval(pickSound.f);
+  a.currentTime = Math.random() * 11; a.volume = 1; a.play().catch(() => {});
+  setTimeout(() => { pickSound.f = setInterval(() => { a.volume = Math.max(0, a.volume - .1); if (a.volume <= 0) { clearInterval(pickSound.f); a.pause(); } }, 40); }, 1200);
+}
 function eat() {
   if (paused || P.stun > 0) return;
   if (leaves <= 0) { hint('No leaves! Pick some from the eucalyptus trees'); return; }
@@ -589,7 +590,7 @@ function toggleHang() {
   if (A !== 'bat' || paused || P.mode !== 'walk') return;
   hanging = !hanging; hint(hanging ? 'You hang upside down and rest.' : 'You let go and stand up.');
 }
-TRACK.on('tilt', toggleHang);
+// (12/6: hang cut again — fewer moves to remember; toggleHang kept but not hooked up)
 let charging = false, chargeHinted = false, shake = 0, clarity = 0.3, flyCool = 0;
 function thump() {           // heavy hoof-step while charging
   if (!waterSound) return;
@@ -598,6 +599,7 @@ function thump() {           // heavy hoof-step while charging
   g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.22);
 }
+let roomT = 0;   // 进房间多久了
 function hurt(n) {
   if (dead) return;
   hp = Math.max(0, hp - n);
@@ -610,7 +612,6 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (/^Digit[1-4]$/.test(e.code)) FLOW.swap(ROOM, ['rhino', 'owl', 'bat', 'koala'][+e.code.slice(5) - 1]);
   if (e.code === 'Space' && !hanging) climb();
-  if (e.code === 'KeyS' && A === 'bat') toggleHang();
   if (e.code === 'KeyW' && A !== 'rhino') eat();
   if (e.code === 'ArrowDown' && P.mode === 'top' && KOALA) climb();
 });
@@ -636,7 +637,7 @@ const ease = t => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 let roll = 0;
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!paused) update(dt);
+  if (!paused && !MEMORY.active) update(dt);
   const sk = (charging ? 0.025 : 0) + Math.max(0, shake) * 0.12;
   camera.position.set(P.x + (Math.random() - 0.5) * sk, P.y + (Math.random() - 0.5) * sk, P.z);
   camera.rotation.y = P.yaw; camera.rotation.x = P.pitch; camera.rotation.z = roll;
@@ -661,14 +662,25 @@ function update(dt) {
     let f = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
     if (charging) f = 1;                                            // charging = running straight ahead
     if (f) {
+      // … and it wobbles left and right as it walks, so it's harder to line up boxes and stones
+      if (KOALA && hunger < C.hungerMax / 2) { const wob = 1 - hunger / (C.hungerMax / 2); P.yaw += Math.sin(t * 1.6) * 0.7 * wob * dt + Math.sin(t * 0.7) * 0.35 * wob * dt; }
       let sp = flying() ? C.flySpeed : C.speed;
       if (!KOALA && boostT <= 0 && !flying()) sp *= C.slow;     // hungry for eucalyptus: half speed
       if (charging) sp *= 2.2;
+      // 12/6 koala hunger "1+3": below half full it slows down, down to half speed at 0 …
+      if (KOALA && !flying() && hunger < C.hungerMax / 2) sp *= 0.5 + 0.5 * hunger / (C.hungerMax / 2);
       const nx = P.x - Math.sin(P.yaw) * f * sp * dt, nz = P.z - Math.cos(P.yaw) * f * sp * dt;
-      const ok = (x, z) => walkable(x, z) && (flying() || !blocked(x, z));
-      if (ok(nx, nz)) { P.x = nx; P.z = nz; moving = true; }
-      else if (ok(nx, P.z)) { P.x = nx; moving = true; }
-      else if (ok(P.x, nz)) { P.z = nz; moving = true; }
+      // 12/8：撞到东西不会卡住，而是顺着边滑开（和尔多隆的房间一样，往右边带一点）
+      let x = nx, z = nz;
+      if (!flying()) for (let it = 0; it < 3; it++) for (const o of obst) {
+        let dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz);
+        if (d >= o.r) continue;
+        if (d < 1e-4) { dx = Math.cos(P.yaw); dz = -Math.sin(P.yaw); d = 1; }
+        x = o.x + dx / d * o.r + Math.cos(P.yaw) * 0.015 * f; z = o.z + dz / d * o.r - Math.sin(P.yaw) * 0.015 * f;
+      }
+      if (walkable(x, z)) { P.x = x; P.z = z; moving = true; }
+      else if (walkable(x, P.z)) { P.x = x; moving = true; }
+      else if (walkable(P.x, z)) { P.z = z; moving = true; }
     }
     if (KOALA && hunger <= 0 && moving) { P.walkT += dt; if (P.walkT >= C.sleepyWalk) { P.walkT = 0; P.closeT = C.sleepyClose; } }
   }
@@ -703,7 +715,7 @@ function update(dt) {
   }
   // fog: thickest on the bridge and at the edges of the room
   const E = C.edge;
-  const onBridge = Math.abs(P.x) < 1.3 && P.z < -0.3 && P.z > -23.7 && !flying();
+  const onBridge = Math.abs(P.x) < 1.3 && P.z < -0.3 && P.z > -15.7 && !flying();
   const edge = Math.max(0, 1 - Math.min(E.x - Math.abs(P.x), E.zNear - P.z, P.z - E.zFar) / 4);
   let target = onBridge ? 1 : (P.mode === 'top' && KOALA) ? 0.15 : 0.32;
   target = Math.min(1, target + edge * 0.7);
@@ -712,7 +724,8 @@ function update(dt) {
   $('fog').style.opacity = 0.12 + 0.55 * fogLevel;
   skyDark.forEach(m => m.material.opacity = Math.min(1, fogLevel * 1.1));
   // the fog hurts everyone except the koala; thicker fog and flying hurt more
-  if (!KOALA) hurt(INFO.fog * (0.4 + fogLevel) * (flying() ? 1.5 : 1) * dt);
+  roomT += dt;
+  if (!KOALA && roomT > 15) hurt(0.4 * INFO.fog * (0.4 + fogLevel) * (flying() ? 1.5 : 1) * dt);   // 12/8：毒气减到 40%，进门 15 秒内不扣血
   // things that move
   lostT += dt; if (lostT > HELP_AFTER) { lostT = 0; helpFind(); }
   if (spark && spark.visible) { spark.userData.t -= dt; const k = 0.75 + 0.35 * Math.sin(clock.elapsedTime * 6); spark.scale.set(0.6 * k, 0.6 * k, 1); spark.material.opacity = Math.min(1, spark.userData.t / 2); if (spark.userData.t <= 0) spark.visible = false; }
@@ -730,7 +743,7 @@ function update(dt) {
     else if (m.kind === 'drift') {
       m.o.position.x += m.v * dt; m.o.rotation.z += m.spin * dt;
       m.o.position.z += Math.sin(t * 0.8 + m.ph) * 0.05 * dt;
-      if (m.o.position.x > 30) m.o.position.set(-30, -0.68, rand(-1.5, -22.5));
+      if (m.o.position.x > 30) m.o.position.set(-30, -0.68, rand(-1.5, -14.5));
     }
     else if (m.kind === 'foam') { const k = Math.sin(t * 2.2 + m.ph); m.o.material.opacity = 0.55 + 0.35 * k; m.o.position.x = m.bx + k * 0.05; m.o.scale.x = 1 + 0.08 * k; }
     else if (m.kind === 'swing') m.o.rotation.z = Math.sin(t * 1.3) * 0.12;
@@ -746,7 +759,7 @@ function update(dt) {
     }
     else if (m.kind === 'ripple') {
       m.t -= dt;
-      if (m.t <= 0) { m.dur = m.t = rand(3, 6); let x; do x = rand(-9, 9); while (Math.abs(x) < 1.5); m.o.position.set(x, -0.69, rand(-2, -22)); }
+      if (m.t <= 0) { m.dur = m.t = rand(3, 6); let x; do x = rand(-9, 9); while (Math.abs(x) < 1.5); m.o.position.set(x, -0.69, rand(-2, -14.5)); }
       const age = (m.dur || 0) - m.t;                     // a ring spreads and fades over 2 s
       m.o.scale.setScalar(0.2 + Math.min(age, 2) * 0.8); m.o.material.opacity = Math.max(0, 1 - age / 2);
     }
@@ -768,6 +781,8 @@ function update(dt) {
   $('game').classList.toggle('stun', P.stun > 0);
   const lid = P.closeT > 0 ? Math.sin(Math.min(1, (C.sleepyClose - P.closeT) / C.sleepyClose) * Math.PI) * 50 : 0;
   $('lidT').style.height = $('lidB').style.height = lid + '%';
+  // (eyes closing: the koala stops completely and the picture goes dark and blurry)
+  if (KOALA) renderer.domElement.style.filter = lid > 0 ? `blur(${(lid / 50 * 4).toFixed(2)}px) brightness(${(1 - lid / 50 * 0.55).toFixed(2)})` : '';
   if (moving) { const before = Math.sin(P.phase); P.phase += dt * (charging ? 17 : 9); if (charging && before > 0 && Math.sin(P.phase) <= 0) thump(); }
   const bob = moving ? Math.sin(P.phase) * 8 : 0;
   $('paws').style.transform = P.stun > 0 ? 'translateY(-6%) scale(1.04)' : charging ? `translateY(${-14 + bob * 1.6}px) scale(1.07)` : `translateY(${bob}px)`;

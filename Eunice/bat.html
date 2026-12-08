@@ -21,6 +21,10 @@
   #help b{color:#fff}
   .tag{position:fixed;right:12px;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:8px;font-size:14px}
   #mode{top:12px}#stones{top:52px}
+  #coach{position:fixed;left:50%;top:22%;transform:translate(-50%,8px);display:flex;align-items:center;gap:14px;color:#fff;background:rgba(0,0,0,.62);padding:12px 20px 12px 14px;border-radius:12px;font-size:19px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;z-index:20}
+  #coach.on{opacity:1;transform:translate(-50%,0)}
+  #coach img{width:64px;height:64px;object-fit:contain}
+  #coach small{display:block;font-size:13px;opacity:.75;margin-top:2px}
   #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.6);padding:10px 16px;border-radius:8px;font-size:16px;opacity:0;transition:opacity .4s;pointer-events:none}
   #letter{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,4,.78);cursor:pointer}
   #letter img{width:min(70vw,640px);transform:rotate(-2deg);box-shadow:0 18px 50px rgba(0,0,0,.6)}
@@ -47,23 +51,28 @@
   ↑ ↓ walk · ← → turn<br>
   <b>Click</b> a box or stone up close to open / pick up<br>
   <span id="helpW"></span><br>
-  Ink on the screen: hold the mouse and rub it off, or wave your hand in front of the camera<br>
+  Ink on the screen: hold the mouse and rub it off<br>
   <button id="camBtn" style="font:inherit;margin:4px 0;padding:2px 10px;border-radius:6px;border:1px solid #fff8;background:#0006;color:#fff;cursor:pointer">Use camera</button> <span id="camMsg" style="opacity:.8"></span><br>
   <span style="opacity:.7">Test keys: 1 rhino · 2 owl · 3 bat · 4 koala · E ink · C camera numbers · R re-learn your normal head position · H hide</span>
 </div>
 <div id="mode" class="tag"></div>
 <div id="stones" class="tag">Stones 0 / 5</div>
 <div id="toast"></div>
+<div id="coach"><img id="coachImg" alt=""><div><span id="coachTxt"></span><small id="coachKey"></small></div></div>
 <div id="reveal"><img id="revealImg" alt=""><span id="revealTxt"></span></div>
 <div id="black">You blacked out. Try this room again.</div>
 <div id="letter"><img src="assets/room3-upside/note.png" alt="note"><p>Click to close</p></div>
 
 <script src="js/flow.js"></script>
 <script src="js/tracking.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/card.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const ROOM = FLOW.here('bat', 'bat'), ANIMAL = ROOM.animal, INFO = ROOM.info;
+MEMORY.setup(ROOM);   // 12/8：这个房间有几块特殊石头（3 / 2）
 // per animal in this room: blood-rush damage per second (starts after 20 s), bomb damage, ink seconds
 const RUSH = {rhino: 0.15, koala: 0.25, owl: 0.5, bat: 0}, BOMB = {rhino: 5, koala: 10, owl: 10, bat: 10}, INK = {rhino: 3, koala: 5, owl: 5, bat: 5};
 const CONFIG = {
@@ -378,9 +387,9 @@ const boxes = boxSpots.map(([x, z], i) => {
 });
 // 5 块石头：2 块在普通箱子里，3 块在外面；其中 1 块是深色的特殊石头
 const stoneTex = () => Math.random() < .5 ? T.stone1 : T.stone2;
-const special = Math.floor(Math.random() * 5);
+const SPECIAL = MEMORY.pickSpecial(5);   // 12/8：特殊石头数量由 memory.js 统一分配
 let stoneNo = 0;
-const nextStoneTex = () => (stoneNo++ === special) ? T.stone3 : stoneTex();
+const nextStoneTex = () => SPECIAL.has(stoneNo++) ? T.stone3 : stoneTex();
 for (const b of boxes) if (!b.bomb) b.stoneTex = nextStoneTex();
 const stones = [[2.0 * S, -9.5 * SZ], [-1.2 * S, -24.5 * SZ], [0.3 * S, -36 * SZ]].map(([x, z]) => {
   const tex = nextStoneTex(), m = sprite(tex, tex === T.stone3 ? 0.36 : 0.45);
@@ -416,9 +425,7 @@ function gotStone(tex) {
   stonesGot++; $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`;
   doorGlow = stonesGot / TOTAL;   // 每找到一块石头，草门就亮一点
   // a card shows exactly which stone you picked up
-  $('revealImg').src = tex.image.src;
-  $('revealTxt').textContent = (tex === T.stone3 ? 'This stone feels different…' : 'Just a stone. He likes collecting them.') + ` (${stonesGot} / ${TOTAL})`;
-  $('reveal').classList.add('on'); clearTimeout(gotStone.t); gotStone.t = setTimeout(() => $('reveal').classList.remove('on'), 2600);
+  MEMORY.stone(tex === T.stone3, tex.image.src);   // 12/8：特殊 → 拼图 + 字幕；普通 → Just a stone.
   if (stonesGot >= TOTAL) { doorShown = true; notes.forEach(n => n.visible = true); note.material.transparent = true; note.material.opacity = 0; setTimeout(() => toast('The doors are growing back...'), 800); }
 }
 // the stone jumps out of the open box towards you, then the card appears
@@ -478,9 +485,8 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if ('1234'.includes(k) && k.length === 1) FLOW.swap(ROOM, ['rhino', 'owl', 'bat', 'koala'][+k - 1]);
   if (k === 'e') splashInk();
-  if (k === ' ' && INFO.fly && !e.repeat) flyStep(0);
+  if (k === ' ' && CAN_FLY) { /* held Space = rise (see the frame loop) */ }
   else if ((k === 'w' || k === ' ') && !e.repeat) actionW();
-  if (k === 's' && ANIMAL === 'bat' && !e.repeat) toggleHang();
   if ((k === 'a' || k === 'd') && ANIMAL === 'bat' && !e.repeat) shakeInk();
   if (k === 'h') { const h = $('help'); h.style.display = h.style.display === 'none' ? '' : 'none'; }
   if (e.key.startsWith('Arrow') || k === ' ') e.preventDefault();
@@ -495,8 +501,8 @@ function setBat(v) {
   $('hands').src = INFO.paws; $('hands').style.display = 'block';
   $('icon').src = INFO.head; $('aname').textContent = INFO.name;
   $('owlmask').style.display = ANIMAL === 'owl' ? 'block' : 'none';
-  $('helpW').innerHTML = {bat: '<b>W</b> or clap: echolocation, ink bombs glow red<br><b>S</b> or tip your head to one side: hang / stand<br><b>Space</b> or look up / down: fly / land<br><b>A / D</b> or shake your head: flick ink off', rhino: '<b>Hold W</b> or lean in close: see better · <b>hold S</b> or head down: charge (bursts boxes)',
-    koala: '<b>W</b> or open your mouth wide: eat a leaf (stops the blood rush for 20 s)', owl: 'Your night eyes don\'t help much here: it\'s dim, not dark<br><b>Space</b> or look up / down: fly / land'}[ANIMAL];
+  $('helpW').innerHTML = {bat: '<b>Clap</b> (W): echolocation, ink bombs glow red<br><b>Shake your head</b> (A / D): flick ink off', rhino: '<b>Lean in</b> (hold W): see better<br><b>Bow your head</b> (hold S): charge',
+    koala: '<b>Open your mouth wide</b> (W): eat a leaf', owl: '<b>Tip your head up / down</b> (hold Space / Shift): fly up / down'}[ANIMAL];
   // the bat "sees" with echoes, so it sees clearly here; the others only find it dim
   // 12/6: the bat sees everything here whether it hangs or stands (echoes don't care which way up you are)
   const batEyes = ANIMAL === 'bat';
@@ -523,16 +529,38 @@ function eatLeaf() {
 }
 TRACK.on('mouth', () => { if (ANIMAL === 'koala') eatLeaf(); });
 // 12/6: fly (owl, bat), hang / stand (bat), flick ink off (bat), clap = echolocation (bat)
-let flying = false, flyLevel = 0, flyY = 0, flyCool = 0, handPt = null, nodArmed = true, upT = 0, downT = 0, hdS = 0;
+let flying = false, flyY = 0, hdS = 0;
+// 12/6: fewer moves to remember — at most 2 body moves per animal in this room
+const CAN_FLY = ANIMAL === 'owl';
+// ---- just-in-time hints: each one shows at most twice, right when it's useful.
+// The picture comes from assets/icons/<name>.png (Eunice draws these); if it's missing, text only.
+const COACH = {
+  clap:  ['Clap to see which boxes are bombs!', 'or press W'],
+  shake: ['Shake your head to flick the ink off!', 'or press A / D'],
+  rub:   ['Rub the ink off with the mouse!', 'hold the mouse button and scrub'],
+  mouth: ['Open your mouth wide to eat a leaf!', 'or press W'],
+  lean:  ['Lean in close to see better', 'or hold W'],
+  bow:   ['Bow your head to charge into it!', 'or hold S'],
+  up:    ['Tip your head up to fly, down to land', 'or hold Space / Shift'],
+};
+const coachSeen = {};
+function coach(name) {
+  return;   // 12/8：提示都写在进房间的卡片上，游戏中不再弹
+  if ((coachSeen[name] = (coachSeen[name] || 0) + 1) > 2) return;
+  const [txt, key] = COACH[name], img = $('coachImg');
+  img.style.display = ''; img.onerror = () => img.style.display = 'none'; img.src = `assets/icons/${name}.png`;
+  $('coachTxt').textContent = txt; $('coachKey').textContent = key;
+  $('coach').classList.add('on'); clearTimeout(coach.t); coach.t = setTimeout(() => $('coach').classList.remove('on'), 4200);
+}
+// first hint a few seconds after you arrive
+setTimeout(() => coach({bat: 'clap', owl: 'up', rhino: 'lean', koala: 'mouth'}[ANIMAL]), 4500);
 // 12/6: three heights — on the ground, flying low, flying high (about one floor up).
 // dir +1 = up a level, -1 = down a level, 0 = Space: up a level, and from the top straight back down.
-function flyStep(dir) {
-  if (!INFO.fly || dead) return;
-  const to = dir > 0 ? Math.min(2, flyLevel + 1) : dir < 0 ? Math.max(0, flyLevel - 1) : (flyLevel < 2 ? flyLevel + 1 : 0);
-  if (to === flyLevel) return;
-  toast(to === 0 ? 'You land.' : to > flyLevel ? (to === 2 ? 'You fly up high.' : 'You take off.') : 'You fly lower.');
-  flyLevel = to; flying = flyLevel > 0;
-}
+// 12/6 "B": the head works like a joystick for height. Tip your head up = rise (more tip = faster),
+// tip it down = sink, head back to normal = stay at that height. Any height between the ground and the top.
+// Keyboard: hold Space to rise, hold Shift to sink.
+const FLY = { dead: 0.05, full: 0.22, rise: 1.7, maxH: 2.3 };   // dead zone, tip for full speed, units/s, top height
+function setFlying(v) { if (v === flying) return; flying = v; toast(v ? 'You take off.' : 'You land.'); }
 function toggleHang() {
   if (ANIMAL !== 'bat' || dead) return;
   setBat(!bat);
@@ -541,18 +569,21 @@ function toggleHang() {
 function shakeInk() { if (inkTimer > 0) { inkTimer = Math.min(inkTimer, 0.5); toast('You flick the ink off.'); } }
 TRACK.on('clap', () => { if (ANIMAL === 'bat') echo(); });
 TRACK.on('shake', () => { if (ANIMAL === 'bat') shakeInk(); });
-TRACK.on('tilt', toggleHang);
+// (12/6: tilt-to-hang cut from this room — the bat always hangs here)
 TRACK.on('calibrating', () => toast('Look at the screen normally for a moment…', 60000));   // stays up until it's done
-TRACK.on('calibrated', () => { toast('Got it: that\'s your normal position.', 3500); hdS = 0; nodArmed = true; });
+TRACK.on('calibrated', () => { toast('Got it: that\'s your normal position.', 3500); hdS = 0; });
 $('camBtn').onclick = async e => {
   e.stopPropagation(); $('camMsg').textContent = 'starting…';
   const ok = await TRACK.start();
   $('camMsg').textContent = ok ? 'on (camera only reads movement, nothing is saved)' : 'not available here — works on GitHub Pages / Live Server';
   if (!ok) return;
   if (ANIMAL === 'bat') { const m = await TRACK.startMic(); if (m) $('camMsg').textContent += ' · mic on: clap!'; }
-  else TRACK.enableHands();
+
 };
 $('camBtn').addEventListener('mousedown', e => e.stopPropagation());
+CARD.mount({ room: ROOM.room, animal: ANIMAL, camBtn: $('camBtn') });   // 12/8：统一的说明卡片
+// help panel: collapsed by default (H to show), shown on test pages
+if (!new URLSearchParams(location.search).has('test')) $('help').style.display = 'none';
 // test page (rhino-test.html → bat.html?test): turn the camera on and show the camera numbers right away
 if (new URLSearchParams(location.search).has('test')) {
   $('camBtn').click();
@@ -577,6 +608,7 @@ function splashInk() {
   const w = im.width*s, h = im.height*s;
   ictx.drawImage(im, (inkC.width - w) * (0.35 + Math.random()*0.3), (inkC.height - h) * (0.35 + Math.random()*0.3), w, h);
   inkC.style.opacity = 1; inkTimer = CONFIG.inkSeconds;
+  coach(ANIMAL === 'bat' ? 'shake' : 'rub');
 }
 let wiping = false, last = null;
 addEventListener('mousedown', e => {
@@ -738,6 +770,7 @@ addEventListener('keydown', startAmbience, { once: true });
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  if (MEMORY.active) return;   // 拼图弹出来时暂停
 
   // 其他动物：左右键反过来。蝙蝠：镜头翻了 180°，同样的按键在屏幕上看起来正好是正常方向。
   player.yaw += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * CONFIG.turnSpeed * dt;
@@ -747,19 +780,20 @@ renderer.setAnimationLoop(() => {
   const mv = charging ? 1 : (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
   chargeT = charging ? chargeT + dt : 0;
   // charge builds up over 0.6 s to 1.5x walking speed (was an instant 2.2x — far too fast)
-  if (INFO.fly && TRACK.state.ok && TRACK.state.calibrated && !dead) {     // look up to take off, look down to land
-    // 12/6: a nod only counts if it is clear (past the line), held a moment, and starts from a
-    // straight head — so bringing your head back after looking up never counts as "looking down"
-    // (12/6 second pass: still too twitchy → smoothed head angle, bigger nods, held longer)
-    flyCool -= dt; hdS += (TRACK.state.headDown - hdS) * Math.min(1, dt * 5); const hd = hdS;
-    if (Math.abs(hd) < 0.06) { nodArmed = true; upT = 0; downT = 0; }
-    upT = hd < -0.16 ? upT + dt : 0;            // her look-up measured about -0.23
-    downT = hd > 0.22 ? downT + dt : 0;          // her look-down measured about +0.25 … +0.45
-    if (nodArmed && flyCool <= 0 && upT > 0.4 && flyLevel < 2) { flyStep(1); flyCool = 1.2; nodArmed = false; }        // look up: one level higher
-    else if (nodArmed && flyCool <= 0 && downT > 0.4 && flyLevel > 0) { flyStep(-1); flyCool = 1.2; nodArmed = false; } // look down: one level lower
+  // height: head (joystick) + Space / Shift
+  let climb = 0;
+  if (CAN_FLY && !dead) {
+    if (TRACK.state.ok && TRACK.state.calibrated) {
+      hdS += (TRACK.state.headDown - hdS) * Math.min(1, dt * 6); const hd = hdS;
+      const amt = Math.max(0, Math.abs(hd) - FLY.dead) / (FLY.full - FLY.dead);
+      climb = -Math.sign(hd) * Math.min(1, amt);                 // up (negative headDown) = +climb
+    }
+    if (keys[' ']) climb = 1;
+    if (keys.Shift) climb = -1;
   }
   const roomAbove = Math.max(0, CONFIG.ceil - 0.45 - (floorY(player.x) + CONFIG.eye));   // never poke through the road overhead
-  flyY += (Math.min(flyLevel * CONFIG.flyUp, roomAbove) - flyY) * Math.min(1, dt * 3);
+  flyY = THREE.MathUtils.clamp(flyY + climb * FLY.rise * dt, 0, Math.min(FLY.maxH, roomAbove));
+  setFlying(flyY > 0.15);
   const spd = flying ? CONFIG.flySpeed : CONFIG.speed * (charging ? 1 + 0.5 * Math.min(1, chargeT / 0.6) : 1);
   player.x -= Math.sin(player.yaw) * mv * spd * dt;
   player.z -= Math.cos(player.yaw) * mv * spd * dt;
@@ -772,7 +806,7 @@ renderer.setAnimationLoop(() => {
   }
   if (shake > 0) shake -= dt;
   player.x = THREE.MathUtils.clamp(player.x, -2.4 * S, 2.4 * S);
-  if (amb && INFO.fly && flyY > 0.3) { amb.nextFlap -= dt; if (amb.nextFlap <= 0) { amb.flap(); amb.nextFlap = ANIMAL === 'owl' ? 0.62 + Math.random() * 0.1 : 0.2 + Math.random() * 0.05; } }
+  if (amb && CAN_FLY && flyY > 0.3) { amb.nextFlap -= dt; if (amb.nextFlap <= 0) { amb.flap(); amb.nextFlap = ANIMAL === 'owl' ? 0.62 + Math.random() * 0.1 : 0.2 + Math.random() * 0.05; } }
   if (amb && mv && !flying) { amb.next -= dt; if (amb.next <= 0) { amb.step(charging); amb.next = charging ? 0.28 : {rhino: 0.6, koala: 0.68, owl: 0.42, bat: 0.3}[ANIMAL]; } }
   player.z = THREE.MathUtils.clamp(player.z, doorOpen ? zEnd - 1 : zEnd + 2, doorOpen ? zStart + 1 : zStart - 0.5);
   if (doorOpen && (player.z < zEnd + 0.2 || player.z > zStart + 0.3) && !dead) { dead = true; document.body.style.transition = 'opacity .8s'; document.body.style.opacity = 0; setTimeout(() => FLOW.next(ROOM), 800); }
@@ -780,6 +814,7 @@ renderer.setAnimationLoop(() => {
   // blood rush: the view slowly goes red and throbs with the heartbeat
   if (calm > 0) calm -= dt;
   if (!bat && calm <= 0) upside += dt;
+  if (ANIMAL === 'koala' && upside > CONFIG.rushDelay && !coachSeen.rushHint) { coachSeen.rushHint = 1; coach('mouth'); }
   if (!bat && upside > CONFIG.rushDelay) hurt(RUSH[ANIMAL] * (1 + (upside - CONFIG.rushDelay) / 30) * dt);
   if (bat && hp < INFO.hp) { hp = Math.min(INFO.hp, hp + dt); $('hp').style.width = (hp / INFO.hp * 100) + '%'; }
   // rhino: 25% blurry everywhere; leaning in (or holding W) helps a lot in this dim room
@@ -840,14 +875,12 @@ renderer.setAnimationLoop(() => {
     note.material.opacity = doors.exit.grass.material.opacity; note.material.transparent = true;
   }
 
+  if (ANIMAL === 'rhino' && !charging && (coachSeen.bow || 0) < 2 && !coach.near) {
+    const nb = boxes.find(b => !b.opened && Math.hypot(player.x - b.closed.parent.position.x, player.z - b.closed.parent.position.z) < 2.6);
+    if (nb) { coach('bow'); coach.near = true; setTimeout(() => coach.near = false, 15000); }
+  }
   if (stonesGot < TOTAL) { lostT += dt; if (lostT > HELP_AFTER) { lostT = 0; helpFind(); } }
   if (spark && spark.visible) { spark.userData.t -= dt; const q = 0.75 + 0.35 * Math.sin(t * 6); spark.scale.set(q, q, 1); spark.material.opacity = Math.min(1, spark.userData.t / 2); if (spark.userData.t <= 0) spark.visible = false; }
-  if (ANIMAL !== 'bat' && inkTimer > 0 && TRACK.state.waving && TRACK.state.hand) {
-    const hx = TRACK.state.hand.x * inkC.width, hy = TRACK.state.hand.y * inkC.height;
-    ictx.globalCompositeOperation = 'destination-out'; ictx.lineWidth = 220; ictx.lineCap = 'round';
-    ictx.beginPath(); ictx.moveTo(...(handPt || [hx, hy])); ictx.lineTo(hx, hy); ictx.stroke();
-    handPt = [hx, hy];
-  } else handPt = null;
   if (inkTimer > 0) { inkTimer -= dt; if (inkTimer < 1) inkC.style.opacity = Math.max(inkTimer, 0); if (inkTimer <= 0) ictx.clearRect(0, 0, inkC.width, inkC.height); }
 
   renderer.render(scene, camera);

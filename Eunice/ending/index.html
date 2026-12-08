@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>结局小样</title>
+<style>
+/* VOICE: quiet, warm farewell  IDEA: one game frame, first person
+   PICTURE: the stage itself  COLOUR: bright low evening sun  TYPE: system  LAYOUT: 16:9 stage */
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a100a;overflow:hidden}
+body{font:14px/1.4 -apple-system,"PingFang SC",sans-serif;color:#f3e6d2}
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;overflow:hidden;
+  background:linear-gradient(#e7895a 0%,#f2a064 22%,#f9be76 42%,#ffd894 58%,#ffe4b0 68%,#f0c896 100%)}
+#stage>*{position:absolute}
+#world{position:absolute;left:0;top:0;width:5000px;height:1080px;will-change:transform}
+#scene{position:absolute;left:0;top:0;width:5000px;height:1080px}
+#smear{left:1760px;top:0;width:1920px;height:1080px;filter:saturate(1.25) contrast(1.2) brightness(.95) drop-shadow(0 4px 8px rgba(60,30,10,.25))}
+#pc-shop{left:2950px;top:0;width:1920px;height:1080px;transform:rotate(.7deg);filter:drop-shadow(-4px 5px 8px rgba(60,30,10,.4))}
+#pc-shop img{position:absolute;inset:0;width:100%;height:100%}
+#scene>*{position:absolute}
+.cloud{border-radius:50%;filter:blur(26px);background:rgba(255,200,160,.6)}
+.sun{left:1180px;top:-380px;width:1700px;height:1700px;margin:-850px;border-radius:50%;
+  background:radial-gradient(circle,#fff6dc 0 2.6%,rgba(255,226,150,.98) 5%,rgba(255,180,100,.6) 13%,rgba(255,150,90,.25) 28%,transparent 50%)}
+#top{left:600px;top:20px;width:1200px;filter:blur(7px) contrast(.85) sepia(.3) saturate(1.1) brightness(.98) hue-rotate(-8deg)}
+#rail{left:600px;top:158px;width:1200px;height:120px;overflow:hidden;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(#000 55%,transparent 100%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent) intersect,linear-gradient(#000 55%,transparent 100%)}
+#train{position:absolute;left:0;top:14px;width:2400px;height:102px;opacity:.75;filter:blur(7px) saturate(.7) sepia(.3);transform:translateX(-1800px);animation:train 24s linear infinite}
+@keyframes train{0%,40%{transform:translateX(-2500px)}80%,100%{transform:translateX(1300px)}}
+
+.pc{left:0;top:0;width:1920px;height:1080px;filter:drop-shadow(2px 5px 6px rgba(60,30,10,.35))}
+#pc-arch{transform:rotate(-.6deg);transform-origin:60% 50%}
+#pc-station{transform:rotate(.9deg) translate(-6px,4px);transform-origin:20% 60%}
+#pc-ground{transform:rotate(-.4deg) translateY(6px);transform-origin:50% 90%;filter:blur(1.1px) drop-shadow(2px 5px 6px rgba(60,30,10,.35))}
+#bg{inset:0;width:100%;height:100%;filter:drop-shadow(0 -3px 0 #fffaf0) drop-shadow(2px 0 0 #fffaf0) drop-shadow(-2px 0 0 #fffaf0) drop-shadow(0 6px 10px rgba(60,30,10,.3))}
+#ground{left:0;top:0;width:1920px;filter:sepia(.18) brightness(1.06)}
+#sign{left:700px;top:330px;width:200px;filter:drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0) drop-shadow(0 3px 0 #fffaf0) drop-shadow(0 -3px 0 #fffaf0) drop-shadow(3px 5px 5px rgba(60,30,10,.35))}
+#longshadow{left:785px;top:872px;width:350px;height:150px;background:linear-gradient(rgba(40,18,8,.75),rgba(40,18,8,.0));clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);filter:blur(5px);mix-blend-mode:multiply;opacity:1}
+#bench{left:830px;top:752px;width:240px;filter:drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0) drop-shadow(0 3px 0 #fffaf0) drop-shadow(0 -3px 0 #fffaf0) drop-shadow(3px 5px 5px rgba(60,30,10,.35))}
+.shadow{left:810px;top:855px;width:280px;height:30px;border-radius:50%;background:radial-gradient(ellipse,rgba(40,22,10,.55),transparent 70%);transform:skewX(-60deg) scaleX(1.4) translateX(60px)}
+#troll{left:822px;top:606px;width:245px;transform-origin:50% 100%;animation:breathe 6.5s ease-in-out infinite;
+  filter:sepia(.25) saturate(.95) brightness(.95) drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0) drop-shadow(0 3px 0 #fffaf0) drop-shadow(0 -3px 0 #fffaf0) drop-shadow(3px 5px 5px rgba(60,30,10,.35))}
+@keyframes breathe{0%,100%{transform:scale(1,1)}45%{transform:scale(1.012,1.028)}}
+/* evening light: warm shade away from the sun, crepuscular rays fanning out from it */
+.shade{inset:0;pointer-events:none;mix-blend-mode:multiply;background:radial-gradient(ellipse 80% 85% at 60% -8%,#fff 0%,#f4dcc4 42%,#b88f74 100%);opacity:.75}
+#bshade{left:860px;top:360px;width:1100px;height:380px;pointer-events:none;mix-blend-mode:multiply;background:radial-gradient(ellipse 55% 60% at 30% 55%,rgba(80,45,28,.42),rgba(80,45,28,.2) 55%,transparent 80%)}
+.rays{left:0;top:0;width:1920px;height:1080px;pointer-events:none;mix-blend-mode:screen;opacity:.9}
+.rays canvas{position:absolute;inset:0;width:100%;height:100%}
+#raysB{animation:shim 7s ease-in-out infinite alternate}#raysA{animation:shim 9s ease-in-out -4s infinite alternate-reverse}
+@keyframes shim{0%{opacity:.35}100%{opacity:1}}
+.glow{inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse 75% 55% at 60% 0%,rgba(255,206,130,.75),transparent 72%),linear-gradient(transparent 60%,rgba(255,170,100,.12))}
+#leaves{inset:0;width:100%;height:100%;pointer-events:none}
+#handL,#handR{bottom:-94px;width:170px;filter:sepia(.18) saturate(1.1) brightness(1.06) drop-shadow(3px 6px 6px rgba(60,30,10,.35));animation:sway 7s ease-in-out infinite alternate}
+#handL{left:540px}#handR{left:1210px;animation-delay:-2s}
+@keyframes sway{to{transform:translate(6px,6px) rotate(.4deg)}}
+.vig{inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 60%,rgba(60,30,10,.3) 100%)}
+.tag{right:24px;top:20px;padding:8px 14px;border-radius:8px;background:rgba(20,12,6,.55);font-size:22px}
+.paper{inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.35;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .35 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}
+.fibres{inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23f)'/%3E%3C/svg%3E")}
+
+.turn{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:14px;z-index:5}
+.turn button{font:600 26px/1 sans-serif;width:60px;height:56px;border:0;border-radius:12px;background:rgba(255,248,236,.85);color:#3a2414;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.turn button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tune-btn{position:absolute;left:24px;top:20px;z-index:6;font:600 20px/1 -apple-system,"PingFang SC",sans-serif;border:0;border-radius:10px;padding:12px 16px;background:rgba(255,248,236,.9);color:#3a2414;cursor:pointer}
+.tune{position:absolute;left:24px;top:76px;z-index:6;width:440px;padding:18px;border-radius:14px;background:rgba(255,250,242,.96);color:#3a2414;font:18px/1.4 -apple-system,"PingFang SC",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);display:none}
+.tune.on{display:block}.tune label{display:grid;grid-template-columns:70px 1fr 64px;align-items:center;gap:10px;margin:8px 0}
+.tune input[type=range]{width:100%}.tune select,.tune button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #c9b29a;background:#fff}
+.tune textarea{width:100%;height:110px;font:13px/1.3 monospace;margin-top:8px}
+.tune .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* sitting next to him */
+#sit{inset:0;pointer-events:none;opacity:0;visibility:hidden}
+#b3d{left:0;top:0;width:1920px;height:1080px;pointer-events:none;filter:blur(.6px) drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0) drop-shadow(0 3px 0 #fffaf0) drop-shadow(0 -3px 0 #fffaf0) drop-shadow(3px 5px 6px rgba(60,30,10,.35))}
+#sitmove{position:absolute;inset:0;will-change:transform}
+#sitmove>*{position:absolute}
+#seat{left:0;top:812px;width:1920px;height:290px;filter:drop-shadow(0 -3px 0 #fffaf0) drop-shadow(0 -6px 10px rgba(60,30,10,.25))}
+#tsidew{left:-120px;top:170px;width:900px;will-change:transform}
+#tside{position:relative;width:100%;transform-origin:30% 100%;animation:breathe 6.5s ease-in-out infinite;
+  filter:brightness(1.03) saturate(1.05) drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0) drop-shadow(0 -3px 0 #fffaf0) drop-shadow(4px 6px 8px rgba(60,30,10,.35))}
+.thpos{left:115px;top:231px;width:375px;height:469px;transform:rotate(138deg);transform-origin:70.7% 100%}
+#tside img{display:block;width:100%}
+.stone{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
+#thand.squeeze img,#thand.squeeze canvas{animation:squeeze .9s ease-out}
+@keyframes squeeze{0%{transform:scale(1)}30%{transform:scale(.95)}100%{transform:scale(1)}}
+#stage.reach{cursor:pointer}
+#bye{position:absolute;left:0;right:0;top:42%;margin:0;text-align:center;font:italic 400 38px/1.2 Georgia,serif;color:#eadfca;letter-spacing:.02em;opacity:0;transition:opacity 3s}
+#bye.on{opacity:1}
+#tside .stone,#thand .stone{filter:none}
+#be-dark{position:absolute;z-index:50;inset:0;background:#0d0906;opacity:0;pointer-events:none}
+#again{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font:500 22px/1 Georgia,serif;letter-spacing:.06em;color:#e9dcc6;background:none;border:1px solid rgba(233,220,198,.5);border-radius:30px;padding:14px 30px;cursor:pointer;opacity:0;transition:opacity 2s;pointer-events:none}
+#again.on{opacity:1;pointer-events:auto}
+.thpos img{position:absolute;left:0;top:0;width:100%;height:auto}
+#grip{position:absolute;left:30.6%;top:13.7%;width:2px;height:2px}
+#pHand{left:0;top:0;width:250px;transform-origin:22% 2%;filter:sepia(.18) saturate(1.1) brightness(1.06) drop-shadow(3px 6px 6px rgba(60,30,10,.35));will-change:transform}
+#troll,#bench,#sign,#longshadow{opacity:calc(1 - var(--sit,0) * 1.4)}
+#handL,#handR{opacity:calc(1 - var(--sit,0) * 1.6)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+ <div id="world"><div id="scene">
+  <div class="cloud" style="left:80px;top:90px;width:520px;height:90px"></div>
+  <div class="cloud" style="left:380px;top:200px;width:420px;height:70px;opacity:.7"></div>
+  <div class="cloud" style="left:1500px;top:110px;width:480px;height:80px;opacity:.6"></div>
+  <div class="sun"></div>
+  <img id="top" src="top-paint-c.webp" alt="">
+  <div id="rail"><svg id="train" viewBox="0 0 1700 72" preserveAspectRatio="none" aria-hidden="true">
+    <g>
+      <path d="M8 14 Q8 6 30 6 H1640 Q1668 6 1690 30 L1696 60 H8 Z" fill="#e9edf0"/>
+      <path d="M1640 6 Q1668 6 1690 30 L1696 60 H1640 Z" fill="#f2c230"/>
+      <rect x="8" y="46" width="1640" height="9" fill="#1f5aa6"/>
+      <g fill="#2b3440"><rect x="30" y="18" width="38" height="20" rx="4"/><rect x="82" y="18" width="38" height="20" rx="4"/><rect x="134" y="18" width="38" height="20" rx="4"/><rect x="186" y="18" width="38" height="20" rx="4"/><rect x="238" y="18" width="38" height="20" rx="4"/><rect x="290" y="18" width="38" height="20" rx="4"/><rect x="342" y="18" width="38" height="20" rx="4"/><rect x="394" y="18" width="38" height="20" rx="4"/><rect x="446" y="18" width="38" height="20" rx="4"/><rect x="498" y="18" width="38" height="20" rx="4"/><rect x="550" y="18" width="38" height="20" rx="4"/><rect x="602" y="18" width="38" height="20" rx="4"/><rect x="654" y="18" width="38" height="20" rx="4"/><rect x="706" y="18" width="38" height="20" rx="4"/><rect x="758" y="18" width="38" height="20" rx="4"/><rect x="810" y="18" width="38" height="20" rx="4"/><rect x="862" y="18" width="38" height="20" rx="4"/><rect x="914" y="18" width="38" height="20" rx="4"/><rect x="966" y="18" width="38" height="20" rx="4"/><rect x="1018" y="18" width="38" height="20" rx="4"/><rect x="1070" y="18" width="38" height="20" rx="4"/><rect x="1122" y="18" width="38" height="20" rx="4"/><rect x="1174" y="18" width="38" height="20" rx="4"/><rect x="1226" y="18" width="38" height="20" rx="4"/><rect x="1278" y="18" width="38" height="20" rx="4"/><rect x="1330" y="18" width="38" height="20" rx="4"/><rect x="1382" y="18" width="38" height="20" rx="4"/><rect x="1434" y="18" width="38" height="20" rx="4"/><rect x="1486" y="18" width="38" height="20" rx="4"/><rect x="1538" y="18" width="38" height="20" rx="4"/><rect x="1590" y="18" width="38" height="20" rx="4"/></g>
+      <rect x="1652" y="16" width="30" height="20" rx="4" fill="#2b3440"/>
+      <g fill="#c9cfd4"><rect x="410" y="6" width="6" height="54"/><rect x="820" y="6" width="6" height="54"/><rect x="1230" y="6" width="6" height="54"/></g>
+    </g></svg></div>
+  <img class="pc" id="pc-arch" src="piece-arch-c.webp" alt="">
+  <img class="pc" id="pc-station" src="piece-station-c.webp" alt="">
+  <img class="pc" id="pc-ground" src="piece-ground-c.webp" alt="">
+  <div id="longshadow"></div>
+  <img id="troll" src="troll-back.webp" alt="" style="display:none">
+  <img id="bench" alt="" style="display:none">
+  <canvas id="b3d" width="1920" height="1080" aria-label="troll 坐在长椅上"></canvas>
+  <img id="sign" src="sign.webp" alt="Berrylands 站牌">
+  <div id="bshade"></div>
+  <div class="rays" aria-hidden="true"><canvas id="raysA" width="1920" height="1080"></canvas><canvas id="raysB" width="1920" height="1080"></canvas></div>
+  <img id="smear" src="smear.webp" alt="">
+  <div id="pc-shop"><img src="piece-shop-m.webp" alt="Artefact 店，门面糊掉了"></div>
+ </div></div>
+  <div id="sit" aria-hidden="true"><div id="sitmove">
+   <svg id="seat" viewBox="0 0 1920 420" preserveAspectRatio="none"><defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".004 .09" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 .25 0 0 0 0 .14 0 0 0 0 .07 0 0 0 .5 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c08a5c"/><stop offset=".25" stop-color="#a87650"/><stop offset="1" stop-color="#8a5b3a"/></linearGradient>
+    <linearGradient id="sunL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".45" stop-color="#ffe2a8" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".05"/></linearGradient></defs>
+    <rect x="0" y="0" width="1920" height="420" fill="#3b271b"/>
+    <g fill="url(#pl)"><rect x="-20" y="0" width="1960" height="62" rx="6"/><rect x="-20" y="76" width="1960" height="86" rx="7"/><rect x="-20" y="178" width="1960" height="112" rx="8"/><rect x="-20" y="308" width="1960" height="140" rx="9"/></g>
+    <g filter="url(#grain)"><rect x="-20" y="0" width="1960" height="62"/><rect x="-20" y="76" width="1960" height="86"/><rect x="-20" y="178" width="1960" height="112"/><rect x="-20" y="308" width="1960" height="140"/></g>
+    <g fill="#e9b57e" opacity=".55"><rect x="-20" y="0" width="1960" height="5"/><rect x="-20" y="76" width="1960" height="6"/><rect x="-20" y="178" width="1960" height="7"/><rect x="-20" y="308" width="1960" height="8"/></g>
+    <rect x="0" y="0" width="1920" height="420" fill="url(#sunL)" style="mix-blend-mode:soft-light"/>
+   </svg>
+   <div class="thpos" id="thand"><div id="grip"></div></div>
+   <div id="tsidew"><div id="tside"><img id="sideImg" src="troll-side.webp" alt="troll 坐在你左边"><canvas class="stone" id="sideStone" width="1" height="1"></canvas></div></div>
+  </div></div>
+  <div class="shade"></div>
+  <div id="be-dark"></div>
+  
+  <div class="glow"></div>
+  <canvas id="leaves" width="1920" height="1080"></canvas>
+  <img id="handL" src="hand-l.webp" alt="">
+  <img id="handR" src="hand-r.webp" alt="">
+  <img id="pHand" src="hand-r.webp" alt="" style="position:absolute;opacity:0">
+  <div class="paper"></div>
+  <div class="fibres"></div>
+  <div class="vig"></div>
+  <div class="turn" role="group" aria-label="走动"><button id="tl" aria-label="往左走">◀</button><button id="tf" aria-label="往前走">▲</button><button id="tb" aria-label="往后退">▼</button><button id="tr" aria-label="往右走">▶</button></div>
+  <button class="tune-btn" id="tuneBtn">调整</button>
+  <div class="tune" id="tune">
+    <div class="row"><select id="tSel">
+      <option value="#sign">站牌</option><option value="#bench">长椅</option><option value="#troll">troll</option>
+      <option value="#longshadow">影子</option><option value="#handL">左手</option><option value="#handR">右手</option><option value=".sun">太阳</option>
+    </select><span style="opacity:.7">拖滑杆，或在画面上拖</span></div>
+    <label>左右<input type="range" id="tX" min="-300" max="2200"><output id="oX"></output></label>
+    <label>上下<input type="range" id="tY" min="-900" max="1300"><output id="oY"></output></label>
+    <label>大小<input type="range" id="tW" min="20" max="1600"><output id="oW"></output></label>
+    <label>光束<input type="range" id="tR" min="0" max="100"><output id="oR"></output></label>
+    <label>压暗<input type="range" id="tS" min="0" max="100"><output id="oS"></output></label>
+    <div class="row"><button id="tCopy">复制数值</button><button id="tReset">恢复原样</button></div>
+    <textarea id="tOut" readonly aria-label="数值"></textarea>
+  </div>
+  <div class="tag" id="tag">小样 · 方向键或 WASD 自己走 · 点一下听火车声</div>
+</div>
+<script>
+{
+const st=document.getElementById('stage');
+const fit=()=>{const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
+  let s=Math.min(w/1920,h/1080),dx=0;
+  if(w/h<1.2){s=h/1080;dx=(960-950)*s}  /* narrow pane: fill height, keep the troll centred */
+  st.style.transform=`translate(calc(-50% + ${dx}px),-50%) scale(${s})`};
+new ResizeObserver(fit).observe(document.documentElement);addEventListener('resize',fit);fit();
+
+const cv=document.getElementById('leaves'),c=cv.getContext('2d');
+const cols=['#c8642a','#e0913a','#b8461f','#d9a441','#8f5a2b','#e6b45a'];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mk=(init)=>{const near=Math.random()<.18;return{
+  x:init?Math.random()*1920:-80-Math.random()*400,y:Math.random()*900-100,
+  s:near?38+Math.random()*30:10+Math.random()*16,near,
+  vx:near?2.2+Math.random()*1.6:.8+Math.random()*1.2,vy:.35+Math.random()*.7,
+  r:Math.random()*6.3,vr:(Math.random()-.5)*.05,ph:Math.random()*6.3,col:cols[(Math.random()*cols.length)|0],flip:Math.random()*6.3}};
+const L=Array.from({length:40},()=>mk(true));
+const D=Array.from({length:90},()=>({x:Math.random()*1500+100,y:Math.random()*900,r:.8+Math.random()*2.2,ph:Math.random()*6.3,v:.1+Math.random()*.25}));
+function leaf(p){
+  c.save();c.translate(p.x,p.y);c.rotate(p.r);c.scale(1,Math.abs(Math.cos(p.flip))*.8+.2);
+  if(p.near){c.filter='blur(3px)';c.globalAlpha=.85}else{c.filter='none';c.globalAlpha=.95}
+  c.fillStyle=p.col;c.beginPath();
+  c.moveTo(-p.s,0);c.quadraticCurveTo(-p.s*.2,-p.s*.55,p.s,0);c.quadraticCurveTo(-p.s*.2,p.s*.55,-p.s,0);c.fill();
+  c.strokeStyle='rgba(90,40,10,.5)';c.lineWidth=Math.max(1,p.s*.06);c.beginPath();c.moveTo(-p.s*1.15,0);c.lineTo(p.s*.85,0);c.stroke();
+  c.restore()}
+let t=0;
+function tick(){
+  t+=1;const gust=1+Math.max(0,Math.sin(t/260))*1.6;
+  c.clearRect(0,0,1920,1080);
+  for(const d of D){d.x+=d.v;d.y+=Math.sin(t/90+d.ph)*.25-.05;if(d.x>1700){d.x=100;d.y=Math.random()*900}
+    const a=.25+.45*(.5+.5*Math.sin(t/50+d.ph));c.globalAlpha=a;c.filter='none';c.fillStyle='#ffe2a8';c.beginPath();c.arc(d.x,d.y,d.r,0,6.3);c.fill()}
+  c.globalAlpha=1;
+  for(const p of L){
+    p.x+=p.vx*gust;p.y+=p.vy+Math.sin(t/40+p.ph)*.6;p.r+=p.vr*gust;p.flip+=.03*gust;
+    if(p.x>2000||p.y>1150)Object.assign(p,mk(false));
+    leaf(p)}
+  if(!still)requestAnimationFrame(tick)}
+tick();
+
+
+/* god rays from the sun above the frame. Trees and the bridge get in the way:
+   some shafts come all the way down, some stop at the bridge top, none inside the sealed tunnel */
+window.drawRays=()=>{
+  const sun=document.querySelector('.sun'),cs=getComputedStyle(sun);
+  const sx=parseFloat(cs.left),sy=parseFloat(cs.top);
+  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const canopy=x=>x<560?60+rnd()*60:(x>1820?200:250+90*Math.sin(x/140)+rnd()*60);  /* where light first breaks through the trees */
+  const bridgeTop=x=>x<860?null:(x<1020?470:(x<1350?380:420));
+  for(const [id,n] of [['raysA',13],['raysB',12]]){
+    const cv=document.getElementById(id),c=cv.getContext('2d');c.clearRect(0,0,1920,1080);
+    const off=document.createElement('canvas');off.width=1920;off.height=1080;const o=off.getContext('2d');
+    const list=[];for(let i=0;i<n;i++)list.push(-350+rnd()*2600);
+    if(id==='raysA')list.push(960);   /* one shaft always lands on the troll and the bench */
+    for(const bx of list){
+      const by=1120,dx=bx-sx,dy=by-sy,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+      const atY=y=>sx+ux*(y-sy)/uy;
+      const y0=canopy(atY(300));
+      const bt=bridgeTop(atY(420));
+      const forced=bx===960;
+      let y1;   /* where the shaft ends */
+      if(bt&&!forced&&rnd()<.6)y1=bt+20+rnd()*30;      /* blocked by the bridge */
+      else y1=760+rnd()*320;
+      if(y1<=y0+40)continue;
+      const w=(forced?.016:.006+rnd()*.02)*len, a=forced?1:.5+rnd()*.5;
+      const d0=(y0-sy)/uy,d1=(y1-sy)/uy;
+      const px=-uy,py=ux,ww0=w*d0/len,ww1=w*d1/len;
+      const p0=[sx+ux*d0,sy+uy*d0],p1=[sx+ux*d1,sy+uy*d1];
+      const g=o.createLinearGradient(p0[0],p0[1],p1[0],p1[1]);
+      g.addColorStop(0,'rgba(255,236,190,0)');g.addColorStop(.12,`rgba(255,232,180,${a})`);
+      g.addColorStop(.6,`rgba(255,220,160,${a*.6})`);g.addColorStop(1,'rgba(255,214,150,0)');
+      o.fillStyle=g;o.beginPath();
+      o.moveTo(p0[0]-px*ww0,p0[1]-py*ww0);o.lineTo(p0[0]+px*ww0,p0[1]+py*ww0);
+      o.lineTo(p1[0]+px*ww1,p1[1]+py*ww1);o.lineTo(p1[0]-px*ww1,p1[1]-py*ww1);o.fill();
+      if(y1>760){   /* sun patch where it lands */
+        o.fillStyle=`rgba(255,226,166,${a*.7})`;o.beginPath();o.ellipse(p1[0],p1[1]-30,ww1*1.3,ww1*.45,0,0,6.3);o.fill()}
+    }
+    /* the tunnel is sealed: no light inside it, and the bridge face is in its own shadow */
+    o.globalCompositeOperation='destination-out';
+    o.filter='blur(14px)';o.fillStyle='#000';o.beginPath();o.ellipse(1110,575,118,135,0,0,6.3);o.fill();
+    o.globalAlpha=.3;o.beginPath();o.ellipse(1300,540,300,90,0,0,6.3);o.fill();
+    o.globalAlpha=1;o.globalCompositeOperation='source-over';o.filter='none';
+    c.filter='blur(6px)';c.drawImage(off,0,0);c.drawImage(off,0,0);c.filter='none';
+  }
+};
+drawRays();
+
+/* tuning panel: move / resize parts, then copy the numbers */
+{
+const box=document.getElementById('tune'),sel=document.getElementById('tSel'),out=document.getElementById('tOut');
+const X=document.getElementById('tX'),Y=document.getElementById('tY'),Wd=document.getElementById('tW'),R=document.getElementById('tR'),S=document.getElementById('tS');
+const rays=document.querySelector('.rays'),shade=document.querySelector('.shade');
+const ids=[...sel.options].map(o=>o.value);
+const orig={};const KEY='qiaodong-ending-tune';
+const geo=q=>{const el=document.querySelector(q),cs=getComputedStyle(el);return {left:parseFloat(cs.left),top:parseFloat(cs.top),width:parseFloat(cs.width)}};
+ids.forEach(q=>orig[q]=geo(q));
+orig.rays=parseFloat(getComputedStyle(rays).opacity);orig.shade=parseFloat(getComputedStyle(shade).opacity);
+const apply=(q,g)=>{const el=document.querySelector(q);el.style.left=g.left+'px';el.style.top=g.top+'px';el.style.width=g.width+'px';if(q==='#handL'||q==='#handR')el.style.bottom='auto';if(q==='.sun'){el.style.height=g.width+'px';el.style.margin=(-g.width/2)+'px'}};
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+for(const q in saved){if(ids.includes(q))apply(q,saved[q])}
+if(window.drawRays)drawRays();
+if(saved.rays!=null)rays.style.opacity=saved.rays;if(saved.shade!=null)shade.style.opacity=saved.shade;
+const snap=()=>{const o={};ids.forEach(q=>{const g=geo(q);o[q]={left:Math.round(g.left),top:Math.round(g.top),width:Math.round(g.width)}});
+  o.rays=+(+getComputedStyle(rays).opacity).toFixed(2);o.shade=+(+getComputedStyle(shade).opacity).toFixed(2);return o};
+const save=()=>{const o=snap();out.value=JSON.stringify(o);try{localStorage.setItem(KEY,out.value)}catch(e){}};
+const load=()=>{const g=geo(sel.value);X.value=g.left;Y.value=g.top;Wd.value=g.width;
+  R.value=Math.round(+getComputedStyle(rays).opacity*100);S.value=Math.round(+getComputedStyle(shade).opacity*100);show()};
+const show=()=>{document.getElementById('oX').textContent=X.value;document.getElementById('oY').textContent=Y.value;document.getElementById('oW').textContent=Wd.value;
+  document.getElementById('oR').textContent=R.value+'%';document.getElementById('oS').textContent=S.value+'%'};
+const move=()=>{apply(sel.value,{left:+X.value,top:+Y.value,width:+Wd.value});if(sel.value==='.sun'&&window.drawRays)drawRays();rays.style.opacity=R.value/100;shade.style.opacity=S.value/100;show();save()};
+[X,Y,Wd,R,S].forEach(i=>i.addEventListener('input',move));
+sel.addEventListener('change',load);
+document.getElementById('tuneBtn').addEventListener('click',e=>{e.stopPropagation();box.classList.toggle('on');load();save()});
+box.addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('tCopy').addEventListener('click',async()=>{save();out.select();try{await navigator.clipboard.writeText(out.value);document.getElementById('tCopy').textContent='已复制'}catch(e){document.getElementById('tCopy').textContent='已选中，按 ⌘C'}setTimeout(()=>document.getElementById('tCopy').textContent='复制数值',1500)});
+document.getElementById('tReset').addEventListener('click',()=>{ids.forEach(q=>{const el=document.querySelector(q);el.style.left=el.style.top=el.style.width=el.style.height=el.style.margin=el.style.bottom=''});rays.style.opacity=shade.style.opacity='';try{localStorage.removeItem(KEY)}catch(e){}if(window.drawRays)drawRays();load();save()});
+/* drag the selected part directly on the picture while the panel is open */
+let drag=null;
+st.addEventListener('pointerdown',e=>{if(!box.classList.contains('on'))return;const sc=st.getBoundingClientRect().width/1920;drag={x:e.clientX,y:e.clientY,l:+X.value,t:+Y.value,sc};e.stopImmediatePropagation()});
+addEventListener('pointermove',e=>{if(!drag)return;X.value=Math.round(drag.l+(e.clientX-drag.x)/drag.sc);Y.value=Math.round(drag.t+(e.clientY-drag.y)/drag.sc);move()});
+addEventListener('pointerup',()=>drag=null);
+}
+
+/* walking by yourself: ◀ ▶ / A D / ← → go sideways (towards the shop on the right),
+   ▲ ▼ / W S / ↑ ↓ / mouse wheel go forward and back. Hold to keep walking; nothing moves on its own. */
+const world=document.getElementById('world');const tune=document.getElementById('tune');
+let look=0,target=0,z=0,zt=0,dx=0,dz=0,phase=0,lastBlur=-1;
+const clamp=v=>Math.max(0,Math.min(1,v));
+const turn=v=>{target=clamp(v)};
+const keys={};
+const hold=(id,fx,fz)=>{const b=document.getElementById(id);
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();dx=fx;dz=fz;b.setPointerCapture(e.pointerId)});
+  const up=()=>{dx=0;dz=0};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
+  b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();target=clamp(target+fx*.08);zt=clamp(zt+fz*.12)}})};
+hold('tl',-1,0);hold('tr',1,0);hold('tf',0,1);hold('tb',0,-1);
+const K={ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0],ArrowUp:[0,1],w:[0,1],W:[0,1],ArrowDown:[0,-1],s:[0,-1],S:[0,-1]};
+addEventListener('keydown',e=>{if(K[e.key]){keys[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()}});
+addEventListener('keyup',e=>{delete keys[e.key]});
+addEventListener('wheel',e=>{if(tune.classList.contains('on'))return;e.preventDefault();zt=clamp(zt-e.deltaY*.0012);target=clamp(target+e.deltaX*.0006)},{passive:false});
+let pan=null;   /* drag the picture to walk (only when the tuning panel is closed) */
+st.addEventListener('pointerdown',e=>{if(tune.classList.contains('on')||sitT)return;pan={x:e.clientX,y:e.clientY,t:target,z:zt,sc:st.getBoundingClientRect().width/1920}});
+addEventListener('pointermove',e=>{if(!pan)return;target=clamp(pan.t-(e.clientX-pan.x)/pan.sc/2760);zt=clamp(pan.z-(e.clientY-pan.y)/pan.sc/500)});
+addEventListener('pointerup',()=>pan=null);
+/* sitting down next to him: walk all the way up to the bench (forward, facing it) and you sit down by yourself.
+   Back (S / ↓ / ▼) stands up again, unless you are holding his hand. */
+let turnS=0,turnT=0,sitP=0,sitT=0,held=false,holdT=0,ptr=null,autoReach=false,released=false,handFade=1,nearNow=false;
+const sitEl=document.getElementById('sit'),sitMove=document.getElementById('sitmove'),tsw=document.getElementById('tsidew');
+const pHand=document.getElementById('pHand'),grip=document.getElementById('grip');
+const PW=250,PH=PW*1710/679,TIP=[.22,.02];   /* fingertip inside the hand picture */
+let hx=1250-PW*TIP[0],hy=1300;
+const toStage=e=>{const r=st.getBoundingClientRect(),s=r.width/1920;return [(e.clientX-r.left)/s,(e.clientY-r.top)/s]};
+addEventListener('pointermove',e=>{if(sitT)ptr=toStage(e)});
+st.addEventListener('pointerdown',e=>{if(sitT&&sitP>.9&&!held){ptr=toStage(e);if(nearNow)autoReach=true}});
+const thandEl=document.getElementById('thand');
+addEventListener('keydown',e=>{if(sitT&&!e.repeat&&(e.key===' '||K[e.key]&&K[e.key][1]>0))autoReach=true});
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+let tPrev=performance.now();
+(function walk(now){
+  now=now||performance.now();const dt=Math.min(.25,(now-tPrev)/1000);tPrev=now;
+  let kx=dx,kz=dz;for(const k in keys){kx+=K[k][0];kz+=K[k][1]}
+  kx=Math.max(-1,Math.min(1,kx));kz=Math.max(-1,Math.min(1,kz));
+  if(!sitT){
+    target=clamp(target+kx*.22*dt);zt=clamp(zt+kz*.45*dt);
+    if(zt>.985&&z>.95&&Math.abs(look)<.08&&kz>0){sitT=1;ptr=null;autoReach=false;turnT=.55}
+  }else{if(sitP>.95)turnT=clamp(turnT-kx*.55*dt);if(kz<0&&!held&&sitP>.98){sitT=0;zt=.82;turnT=0}}
+  turnS+=(turnT-turnS)*(1-Math.exp(-dt*5));
+  sitP=clamp(sitP+(sitT?1:-1)*dt/(still?.01:2.6));const e=ease(sitP);
+  const k=still?1:1-Math.exp(-dt*6);
+  const pl=look,pz=z;look+=(target-look)*k;z+=(zt-z)*k;
+  if(sitT){look+=(0-look)*k;target=look}
+  const vx=dt?Math.abs(look-pl)/dt:0,vz=dt?Math.abs(z-pz)/dt:0;
+  phase+=(Math.abs(look-pl)*60+Math.abs(z-pz)*25);
+  const bob=still?0:Math.sin(phase)*7*Math.min(1,vx*3+vz*2)*(1-e);
+  /* camera: walking view → seated view (lower, closer, a little to his right) */
+  const ws=1+z*.5,ss=1.7,s=ws+(ss-ws)*e;
+  const ox=(look*2760+960)*(1-e)+1010*e,tx=-look*2760*(1-e)-60*e+turnS*650*e;   /* turning your head left shows the station side */
+  const dip=Math.sin(Math.PI*e)*-26;   /* the little drop as you sit down */
+  world.style.transformOrigin=`${ox.toFixed(1)}px 600px`;
+  const ty=bob+dip-30*e;
+  world.style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${s.toFixed(4)})`;
+  window.worldMap=(x,y)=>[(x-ox)*s+ox+tx,(y-600)*s+600+ty];
+  window.SIT={e,turnS,s,tx,ty,ox};
+  const bl=Math.min(6,vx*14+vz*3)+Math.sin(Math.PI*e)*3.5;
+  if(Math.abs(bl-lastBlur)>.15){world.style.filter=bl>.4?`blur(${bl.toFixed(1)}px)`:'none';lastBlur=bl}
+  st.style.setProperty('--sit',e.toFixed(3));
+  sitEl.style.opacity=clamp((e-.2)/.5);
+  sitMove.style.transform=`translateY(${((1-e)*360).toFixed(1)}px)`;
+  tsw.style.transform=`translateX(${(-(1-e)*420).toFixed(1)}px)`;
+  /* your hand */
+  const g=window.gripScreen||[-9999,-9999];   /* his hand, worked out by the 3D scene */
+  let tip;
+  if(released)tip=[1560,1500];
+  else if(held)tip=[g[0]+6,g[1]+18];
+  else if(autoReach)tip=g;
+  else if(ptr&&e>.95)tip=[Math.max(300,Math.min(1800,ptr[0])),Math.max(520,Math.min(1060,ptr[1]))];
+  else tip=[1250,860];
+  const want=[tip[0]-PW*TIP[0],tip[1]-PH*TIP[1]+(1-e)*520];
+  const hk=still?1:1-Math.exp(-dt*(released?.9:held?3:7));hx+=(want[0]-hx)*hk;hy+=(want[1]-hy)*hk;
+  pHand.style.transform=`translate(${hx.toFixed(1)}px,${hy.toFixed(1)}px) rotate(${held?-38:-28}deg)`;
+  pHand.style.opacity=(clamp((e-.2)/.5)*handFade).toFixed(3);
+  /* his hand glows warmly when your hand (or the mouse) comes close: that's where to go */
+  const ftip=[hx+PW*TIP[0],hy+PH*TIP[1]];
+  nearNow=e>.95&&!held&&g[0]>0&&g[0]<1920&&(Math.hypot(ftip[0]-g[0],ftip[1]-g[1])<170||(ptr&&Math.hypot(ptr[0]-g[0],ptr[1]-g[1])<150));
+  thandEl.classList.toggle('near',!!nearNow);st.classList.toggle('reach',!!nearNow);
+  if(!held&&e>.98){const ft=[hx+PW*TIP[0],hy+PH*TIP[1]];
+    if(Math.hypot(ft[0]-g[0],ft[1]-g[1])<85){holdT+=dt;if(holdT>.3){held=true;thandEl.classList.add('squeeze');window.dispatchEvent(new CustomEvent('holdhand'))}}else holdT=Math.max(0,holdT-dt)}
+  requestAnimationFrame(walk)})();
+
+/* BE — about 25 s. Starts the moment you hold his hand.
+   he squeezes back a little and takes one deep breath → breathing slows and stops →
+   stone grows over him like a texture spreading (from his hand first, then his body) →
+   your hand lets go → dark → "Goodbye, my friend." */
+window.stoneSrc=window.stoneSrc||{};
+const noiseField=(w,h,seed)=>{let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  const oct=(g)=>{const gw=g+1,gh=Math.ceil(g*h/w)+1,v=new Float32Array(gw*gh).map(r);
+    return (x,y)=>{const fx=x/w*g,fy=y/w*g,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,
+      a=v[iy*gw+ix],b=v[iy*gw+ix+1],c=v[(iy+1)*gw+ix],d=v[(iy+1)*gw+ix+1];return a+(b-a)*tx+(c-a+(a-b+d-c)*tx)*ty}};
+  const n1=oct(6),n2=oct(14),n3=oct(40);return (x,y)=>[n1(x,y)*.6+n2(x,y)*.3+n3(x,y)*.1,n3(x,y)]};
+function stoneGrower(cv,src,ox,oy,seed){   /* ox,oy: where the stone starts (0–1 of the drawing) */
+  const img=src.img;if(!img)return ()=>{};
+  const W=img.width,H=img.height;cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const k=3,mw=Math.ceil(W/k),mh=Math.ceil(H/k),m=document.createElement('canvas');m.width=mw;m.height=mh;
+  const mc=m.getContext('2d'),md=mc.createImageData(mw,mh),N=noiseField(mw,mh,seed);
+  const rv=new Float32Array(mw*mh),hf=new Float32Array(mw*mh),maxd=Math.hypot(Math.max(ox,1-ox)*mw,Math.max(oy,1-oy)*mh);
+  for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){const n=N(x,y),i=y*mw+x;rv[i]=Math.hypot(x-ox*mw,y-oy*mh)/maxd*.72+n[0]*.38;hf[i]=n[1]}
+  return P=>{const d=md.data;
+    for(let i=0;i<rv.length;i++){
+      const solid=Math.min(1,Math.max(0,(P-rv[i])/.07));          /* the stone itself */
+      const freckle=Math.min(1,Math.max(0,(P+.09-rv[i]-hf[i]*.22)/.04))*.55;  /* grey flecks running ahead of it */
+      d[i*4+3]=Math.max(solid,freckle)*255}
+    mc.putImageData(md,0,0);c.clearRect(0,0,W,H);c.imageSmoothingEnabled=true;c.drawImage(m,0,0,W,H);
+    c.globalCompositeOperation='source-in';c.drawImage(img,0,0,W,H);c.globalCompositeOperation='source-over'}}
+window.addEventListener('holdhand',()=>{
+  const side=document.getElementById('tside');
+  const dark=document.getElementById('be-dark');
+  const growSide=stoneGrower(document.getElementById('sideStone'),stoneSrc.side||{},.58,.73,11);
+  const t0=performance.now();let ph=0,last=t0;
+  const sm=(a,b,x)=>{const q=clamp((x-a)/(b-a));return q*q*(3-2*q)};
+  (function be(now){
+    const s=(now-t0)/1000,dt=(now-last)/1000;last=now;
+    /* one deeper breath when you take his hand, then slower and shallower, still by 7 s */
+    const live=1-sm(3,7,s),deep=1+1.4*(1-sm(.2,2.8,s));
+    ph+=dt*(2*Math.PI/5.5)*(.35+.65*live);
+    window.trollBreath=1+Math.sin(ph)*.02*live*deep;
+    growSide(sm(6,13.5,s)*1.15);
+    if(s>13.5)released=true;
+    handFade=1-sm(14,16.5,s);
+    dark.style.opacity=(sm(8,15,s)*.18+sm(18.5,21.5,s)*.82).toFixed(3);
+    if(s>22){dark.style.pointerEvents='auto';closing();return}   /* 12/8：不要 Play again，接收尾 */
+    requestAnimationFrame(be)})(t0);
+});
+
+/* Eunice's drawings are processed here, in the browser, every time the page opens:
+   drop a new troll-side.png / stone.png into this folder (same names, any size,
+   empty space around the drawing is cut off automatically) and refresh — the arm gets his colour,
+   and the stone versions for the BE are made from stone.png. Nothing has to be re-made by hand. */
+for(const [k,f] of [['side','troll-side-stone.webp']]){const im=new Image();im.onload=()=>{if(!(stoneSrc[k]&&stoneSrc[k].img&&stoneSrc[k].img.tagName==='CANVAS'))stoneSrc[k]={img:im}};im.src=f}
+(async function prepDrawings(){
+  const load=base=>new Promise(r=>{const a=new Image();a.onload=()=>r(a);a.onerror=()=>{const b=new Image();b.onload=()=>r(b);b.onerror=()=>r(null);b.src=base+'.webp'};a.src=base+'.png'});
+  const [side,tex]=await Promise.all(['troll-side','stone'].map(load));
+  if(!side||!tex)return;
+  const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+  const trim=(img,maxW)=>{   /* cut the empty space around a drawing, scale it to maxW */
+    const s=Math.min(1,600/img.width),sm=cv(Math.round(img.width*s),Math.round(img.height*s)),x=sm.getContext('2d');
+    x.drawImage(img,0,0,sm.width,sm.height);const d=x.getImageData(0,0,sm.width,sm.height).data;
+    let x0=sm.width,y0=sm.height,x1=0,y1=0;
+    for(let y=0;y<sm.height;y++)for(let i=0;i<sm.width;i++)if(d[(y*sm.width+i)*4+3]>12){if(i<x0)x0=i;if(i>x1)x1=i;if(y<y0)y0=y;if(y>y1)y1=y}
+    const bx=x0/s,by=y0/s,bw=(x1-x0+1)/s,bh=(y1-y0+1)/s,k=Math.min(1,maxW/bw);
+    const out=cv(Math.round(bw*k),Math.round(bh*k));out.getContext('2d').drawImage(img,bx,by,bw,bh,0,0,out.width,out.height);return out};
+  try{
+    const S=trim(side,1400);
+    const sd=S.getContext('2d').getImageData(0,0,S.width,S.height);
+    const lum=(d,i)=>d[i]*.3+d[i+1]*.55+d[i+2]*.15;
+    document.getElementById('sideImg').src=S.toDataURL();
+    /* stone versions: stone.png tiled (mirrored so there are no seams) × the drawing's light and shade */
+    const stoneOf=(C,data,scale,el)=>{
+      const W=C.width,H=C.height,T=cv(W,H),tx=T.getContext('2d'),tw=tex.width*scale,th=tex.height*scale;
+      for(let j=0,y=0;y<H;j++,y+=th)for(let i=0,x=0;x<W;i++,x+=tw){tx.save();tx.translate(x+(i%2?tw:0),y+(j%2?th:0));tx.scale(i%2?-1:1,j%2?-1:1);tx.drawImage(tex,0,0,tw,th);tx.restore()}
+      const td=tx.getImageData(0,0,W,H),o=td.data,s=data.data;let a=255,b=0;
+      for(let i=0;i<s.length;i+=4)if(s[i+3]>40){const l=lum(s,i);if(l<a)a=l;if(l>b)b=l}
+      for(let i=0;i<o.length;i+=4){const q=Math.min(1,Math.max(0,(lum(s,i)-a)/(b-a+1e-3))),f=.55+.65*q;
+        let r=o[i]*f,g=o[i+1]*f,bl=o[i+2]*f;const m=(r+g+bl)/3;o[i]=r*.75+m*.25;o[i+1]=g*.75+m*.25;o[i+2]=bl*.75+m*.25;o[i+3]=s[i+3]}
+      tx.putImageData(td,0,0);el.img=T};
+    stoneOf(S,sd,S.width/900*1.6*.9,stoneSrc.side={});
+  }catch(e){console.warn('drawings kept as they were (open the page through a local server to process new drawings)',e)}
+})();
+
+window.turnHead=turn;   /* the game's head tracking can call turnHead(0..1) */
+
+/* paper-layer parallax: mouse / touch / phone tilt */
+const depth={'.rays':.3,'#bshade':.6,'.sun':.15,'.cloud':.2,'#top':.35,'#rail':.35,'#pc-arch':.6,'#pc-station':.75,'#pc-ground':.9,'#sign':1.1,'#bench':1.2,'#troll':1.15,'#handL':1.9,'#handR':1.9};
+const layers=[];for(const k in depth)document.querySelectorAll(k).forEach(el=>layers.push([el,depth[k]]));
+let tx=0,ty=0,cx=0,cy=0;
+const aim=(x,y)=>{tx=x;ty=y};
+addEventListener('pointermove',e=>aim((e.clientX/innerWidth-.5)*2,(e.clientY/innerHeight-.5)*2));
+addEventListener('deviceorientation',e=>{if(e.gamma!=null)aim(Math.max(-1,Math.min(1,e.gamma/25)),Math.max(-1,Math.min(1,(e.beta-45)/25)))});
+(function par(){cx+=(tx-cx)*.06;cy+=(ty-cy)*.06;
+  for(const [el,d] of layers)el.style.translate=`${(-cx*14*d).toFixed(2)}px ${(-cy*8*d).toFixed(2)}px`;
+  if(!still)requestAnimationFrame(par)})();
+
+/* train sound: synthesised rumble + wheel clacks, follows the train's 24s CSS cycle */
+const T0=performance.now();let ac=null;
+function startAudio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let last=0;
+  for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+0.02*w)/1.02;d[i]=last*3.5}
+  const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;
+  const clack=ac.createGain();clack.gain.value=.6;
+  const lfo=ac.createOscillator();lfo.type='square';lfo.frequency.value=2.4;const lg=ac.createGain();lg.gain.value=.4;lfo.connect(lg).connect(clack.gain);
+  const master=ac.createGain();master.gain.value=0;
+  src.connect(lp).connect(clack).connect(master).connect(ac.destination);src.start();lfo.start();
+  setInterval(()=>{const ph=((performance.now()-T0)/1000)%24;
+    let v=0;if(ph>8&&ph<20){v=ph<13.5?(ph-8)/5.5:(20-ph)/6.5}
+    master.gain.setTargetAtTime(Math.max(0,v)*0.55,ac.currentTime,.3)},120);
+  const tg=document.getElementById('tag');if(tg)tg.textContent='小样';}
+addEventListener('pointerdown',startAudio);addEventListener('keydown',startAudio);
+}
+</script>
+<script type="module" src="bench3d.js"></script>
+
+<!-- 12/8 BE 收尾：开业小动画 → 闪白 → 火车 + 点阵字 → 车票（The chair 亮）→ 店名年份 → 自动回开头 -->
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+#close{position:fixed;inset:0;z-index:100;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s}
+#close.on{opacity:1;pointer-events:auto;cursor:default}
+#close>*{position:absolute;opacity:0;transition:opacity 1.2s}
+#close .on{opacity:1}
+#cAnim{inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#cFlash{inset:0;background:#fff;transition:opacity .9s}
+#cBoard{left:50%;top:50%;transform:translate(-50%,-50%);padding:28px 44px;background:#080806;border:3px solid #222;border-radius:6px;box-shadow:inset 0 0 30px #000;
+  font:clamp(26px,3.4vw,52px)/1.2 'DotGothic16',monospace;color:#ffae1a;letter-spacing:.08em;white-space:nowrap;text-shadow:0 0 8px rgba(255,160,20,.7)}
+#cBoard.shake{animation:cShake .09s linear infinite}
+@keyframes cShake{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(calc(-50% + 1.5px),calc(-50% - 1px))}}
+#cTicket{left:50%;top:44%;transform:translate(-50%,-50%);width:min(56vw,620px);transition:opacity 2s}
+#cTicket img{width:100%;display:block;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6))}
+#cChair{position:absolute;left:35.5%;top:71%;width:19%;height:10%;border-radius:50%;opacity:0;mix-blend-mode:screen;pointer-events:none;
+  background:radial-gradient(ellipse,rgba(255,236,170,.95),rgba(255,210,120,.45) 45%,transparent 72%)}
+#cChair.on{animation:cGlow 2.6s ease-in-out 2 forwards}
+@keyframes cGlow{0%{opacity:0}40%{opacity:1}70%{opacity:.7}100%{opacity:.9}}
+#cName{left:0;right:0;top:calc(44% + min(17.5vw,193px) + 6vh);text-align:center;color:#efe3cc;font:500 clamp(22px,2.4vw,34px)/1.45 'Cormorant Garamond',Georgia,serif;letter-spacing:.03em;transition:opacity 2.2s}
+#cName small{display:block;font-size:.8em;opacity:.8}
+</style>
+<div id="close">
+  <video id="cAnim" src="opening-anim.mp4" muted playsinline preload="auto"></video>
+  <div id="cFlash"></div>
+  <div id="cBoard">This train terminates here.</div>
+  <div id="cTicket"><img src="../assets/opening/ticket.webp" alt="Advance Single, 1 Child, 2009"><div id="cChair"></div></div>
+  <div id="cName">Artefact Picture Framers, Berrylands<small>2009 – <span id="cYear"></span></small></div>
+</div>
+<audio id="cTrain" src="../assets/audio/station-motorbike-train.m4a" preload="auto"></audio>
+<script>
+function closing(){
+  if(closing.done)return;closing.done=true;
+  const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),on=(id,v=true)=>$(id).classList.toggle('on',v);
+  $('cYear').textContent=new Date().getFullYear();
+  (async()=>{
+    on('close');await wait(1200);
+    const v=$('cAnim');on('cAnim');try{v.currentTime=0;await v.play()}catch(e){}
+    await new Promise(r=>{v.onended=r;setTimeout(r,4500)});            /* 开业动画 3.7 秒 */
+    on('cFlash');await wait(250);on('cAnim',false);
+    const a=$('cTrain');a.currentTime=4;a.volume=1;a.play().catch(()=>{});   /* 从 4 秒开始：火车进站 */
+    on('cFlash',false);await wait(1500);
+    on('cBoard');$('cBoard').classList.add('shake');await wait(3500);
+    $('cBoard').classList.remove('shake');await wait(2500);
+    on('cBoard',false);await wait(1800);
+    on('cTicket');await wait(2200);on('cChair');await wait(2600);
+    on('cName');await wait(7000);
+    for(let k=10;k>=0;k--){a.volume=k/10;await wait(120)}
+    on('cTicket',false);on('cName',false);await wait(2500);
+    location.href='../index.html';                                       /* 停一下，自动回开头 */
+  })();
+}
+</script>
+</body>
+</html>

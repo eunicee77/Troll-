@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Troll · Opening</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE  quiet, rainy, hand-made
    IDEA   a late letter, a lonely station, stickers on a railway underpass
    PICTURE the drawings themselves fill the 16:9 stage
    COLOUR grey rain, the drawings' own colours
    TYPE   Patrick Hand, close to the hand lettering; LAYOUT one stage, hints at the bottom */
-html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:'Patrick Hand',system-ui,sans-serif;}
+html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:#222;user-select:none;-webkit-user-select:none;}
 .scene{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .9s ease;}
 .scene.on{opacity:1;pointer-events:auto;}
@@ -50,6 +50,9 @@ canvas.rain{position:absolute;inset:0;pointer-events:none;}
 #steps{position:absolute;inset:0;z-index:4;pointer-events:none}
 #steps svg{position:absolute;width:58px;height:126px;opacity:0;transition:opacity .35s}
 #steps svg.on{opacity:.85}
+/* 12/6: when the background dims for the street scroll, the footprints stay just as easy to see */
+#steps.lit svg.on{opacity:1;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.55)) drop-shadow(0 0 6px rgba(255,255,255,.18))}
+#steps svg{transition:opacity .35s,filter 1s}
 #pMid.show{opacity:1;transform:none;}
 
 /* 3 underpass */
@@ -60,7 +63,10 @@ canvas.rain{position:absolute;inset:0;pointer-events:none;}
 .hit.dragging{cursor:grabbing;}
 .stk.flying{transition:transform 1.1s cubic-bezier(.3,0,.6,1),opacity 1.1s;}
 .glue{position:absolute;pointer-events:none;opacity:0;transition:opacity .3s;mix-blend-mode:screen;}
-#hand{position:absolute;left:0;bottom:0;width:1920px;pointer-events:none;transition:transform .6s cubic-bezier(.4,0,.2,1);}
+#hand{position:absolute;left:0;bottom:0;width:1920px;height:1080px;pointer-events:none;transition:transform .6s cubic-bezier(.4,0,.2,1);}
+/* 12/8：开场的手也换成 Eunice 画的那双（和房间 5、结局同一双，右手有红绳） */
+#hand img{position:absolute;bottom:-175px;height:700px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+
 #hand.down{transform:translateY(560px);}
 #end{position:absolute;inset:0;background:#111;color:#eee;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:44px;z-index:50;text-align:center}
 #end small{font-size:28px;opacity:.75;max-width:1100px}
@@ -68,7 +74,7 @@ canvas.rain{position:absolute;inset:0;pointer-events:none;}
 #paws{position:absolute;left:0;bottom:0;width:1920px;pointer-events:none;transform:translateY(560px);transition:transform .8s cubic-bezier(.2,.8,.3,1);}
 #paws.up{transform:none;animation:bob 2.6s ease-in-out .8s infinite;}
 @keyframes bob{50%{transform:translateY(10px)}}
-#banner{position:absolute;left:300px;right:0;top:110px;text-align:center;color:#fff;font-size:64px;text-shadow:0 3px 10px #000;opacity:0;transform:translateY(20px);transition:all .8s;pointer-events:none;}
+#banner{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;position:absolute;left:300px;right:0;top:110px;text-align:center;color:#fff;font-size:64px;text-shadow:0 3px 10px #000;opacity:0;transform:translateY(20px);transition:all .8s;pointer-events:none;}
 #banner.show{opacity:1;transform:none;}
 #banner small{display:block;font-size:28px;margin-top:6px;opacity:.85}
 #btns{position:absolute;left:300px;right:0;top:290px;display:flex;gap:24px;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s;}
@@ -81,6 +87,12 @@ canvas.rain{position:absolute;inset:0;pointer-events:none;}
 #tools{position:fixed;left:12px;bottom:12px;z-index:99;display:flex;gap:6px;flex-wrap:wrap}
 #tools button{font:inherit;background:rgba(255,255,255,.12);color:#ddd;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 14px;font-size:17px;cursor:pointer;}
 #tools button:hover{background:rgba(255,255,255,.25)}
+/* 12/8：开场原来的提示字去掉，只留 4 句字幕；测试按钮只有网址加 ?test 才出现 */
+.hint{display:none!important}
+#tools{display:none}
+body.test #tools{display:flex}
+#s1,#s2{cursor:pointer}
+#sub2{position:fixed;left:50%;bottom:calc(9vh - 1.6em);transform:translateX(-50%);z-index:60;pointer-events:none;font:500 clamp(18px,1.9vw,26px)/1.3 'Cormorant Garamond',Georgia,serif;color:#fff;opacity:0;text-shadow:0 1px 3px #000;transition:opacity .8s}
 </style>
 </head>
 <body>
@@ -88,8 +100,12 @@ canvas.rain{position:absolute;inset:0;pointer-events:none;}
   <button data-go="1">↺ Start over</button>
   <button data-go="2">Station</button>
   <button data-go="3">Stickers</button>
+  <button onclick="location.href='olivia/quake.html'">Rumbleland</button>
+  <button onclick="location.href='olivia/dark.html'">Knockland</button>
   <button onclick="location.href='bat.html'">Bat room</button>
   <button onclick="location.href='koala.html'">Koala room</button>
+  <button onclick="location.href='olivia/artefact.html'">Artefact</button>
+  <button onclick="location.href='ending/index.html'">Ending</button>
   <button id="snd">Sound: on</button>
 </div>
 
@@ -120,15 +136,18 @@ canvas.rain{position:absolute;inset:0;pointer-events:none;}
     <canvas class="rain" id="rain3" width="1920" height="1080"></canvas>
     <div id="hits"></div>
     <img id="paws" src="assets/animals/paws-koala.webp" alt="">
-    <img id="hand" src="assets/animals/paws-human.webp" alt="">
+    <div id="hand"><img class="hl" src="ending/hand-l.webp" alt=""><img class="hr" src="ending/hand-r.webp" alt=""></div>
     <div id="banner"></div>
     <div id="btns"><button id="again">Pick again</button><button id="enter">Enter the underpass →</button></div>
     <div class="hint" id="h3">Peel off a sticker to choose your animal</div>
   </section>
-  <div id="end">The stones are getting heavy in your pocket…<small>You cleared both rooms. The last room, the frame shop, is still being built.</small><button id="endBtn">Play again</button></div>
+  <div id="end" style="display:none!important"><button id="endBtn"></button></div>
 </div>
 
 <script src="js/flow.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/handtune.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -196,11 +215,11 @@ function drawPostmark(){
 let s1step=0;
 function enter1(){s1step=0;drawPostmark();const env=$('envWrap'),tk=$('ticket');
   env.className='';tk.className='';void env.offsetWidth;env.classList.add('in');$('h1').textContent='Click the envelope';
-  later(()=>$('h1').classList.add('show'),1400);}
+  later(()=>MEMORY.say("A letter for me? There's no address…"),1400);}
 $('s1').addEventListener('click',()=>{const env=$('envWrap'),tk=$('ticket'),h=$('h1');
   if(s1step===0){s1step=1;h.classList.remove('show');blip('paper');env.classList.remove('in');env.classList.add('down');
     later(()=>tk.classList.add('out'),250);
-    later(()=>{tk.classList.add('front');env.classList.add('gone');},1500);
+    later(()=>{tk.classList.add('front');env.classList.add('gone');MEMORY.say('A child ticket… from 2009?',{hold:2600});},1500);
     later(()=>{h.textContent='Click to continue';h.classList.add('show');s1step=2;},2800);
   }else if(s1step===2){s1step=3;go(2);}});
 
@@ -213,17 +232,18 @@ function shoe(x,y,left,k,ang){const svg=document.createElementNS('http://www.w3.
   const side=left?-1:1, off=14, r=ang*Math.PI/180;
   svg.style.left=(x-29+side*off*Math.cos(r))+'px';svg.style.top=(y-63+side*off*Math.sin(r))+'px';
   svg.style.transform=`rotate(${ang}deg) scale(${k})${left?' scaleX(-1)':''}`;return svg;}
-function enter2(){['pLeft','pBar','pRight','pMid','dim2'].forEach(id=>$(id).classList.remove('show'));$('steps').innerHTML='';
+function enter2(){['pLeft','pBar','pRight','pMid','dim2'].forEach(id=>$(id).classList.remove('show'));$('steps').innerHTML='';$('steps').classList.remove('lit');
   later(()=>{$('pLeft').classList.add('show');blip('paper');},500);
   later(()=>$('pBar').classList.add('show'),1700);
   later(()=>{$('pRight').classList.add('show');blip('door');},2550);
   later(announce,3000);
+  later(()=>MEMORY.say('Next stop: Berrylands.'),900);
   STEP_PATH.forEach(([x,y],i)=>later(()=>{
     const [nx,ny]=STEP_PATH[Math.min(i+1,STEP_PATH.length-1)],[px,py]=STEP_PATH[Math.max(i-1,0)];
     const ang=Math.atan2(nx-px,-(ny-py))*180/Math.PI;           // toe points the way you walk
     const el=shoe(x,y,i%2===0,.8-i*.03,ang);$('steps').append(el);requestAnimationFrame(()=>el.classList.add('on'));blip('step');},4800+i*STEP_MS));
   const t=4800+STEP_PATH.length*STEP_MS+500;
-  later(()=>{$('dim2').classList.add('show');$('pMid').classList.add('show');blip('paper');},t);
+  later(()=>{$('dim2').classList.add('show');$('steps').classList.add('lit');$('pMid').classList.add('show');blip('paper');},t);
   later(()=>$('h2').classList.add('show'),t+1500);}
 $('s2').addEventListener('click',()=>{if($('pMid').classList.contains('show'))go(3);});
 
@@ -245,10 +265,8 @@ function enter3(){chosen=null;$('stickers').innerHTML='';$('hits').innerHTML='';
   $('paws').classList.remove('up');$('banner').classList.remove('show');$('btns').classList.remove('show');
   const start=()=>STICKERS.forEach(makeSticker);
   bg.complete?start():bg.onload=start;
-  const h=$('h3');h.textContent='My footsteps are echoing back at me…';
-  later(()=>{blip('echo');h.classList.add('show');},700);
-  later(()=>h.classList.remove('show'),3600);
-  later(()=>{h.textContent='Peel off a sticker to choose your animal';h.classList.add('show');},4400);}
+  later(async()=>{await MEMORY.say('Hello?',{keep:true});const e=$('sub2');e.style.opacity=.55;blip('echo');   // 回声：下面一行更淡
+    await VOICE.say(e,'…hello…',{echo:true,vol:.5,pitch:.92});setTimeout(()=>{e.style.opacity=0;document.getElementById('sub').style.opacity=0},2200);},900);}
 
 function wallMatrix(S){const r=Math.PI/180,a=S.ax*r,b=S.ay*r;
   return new DOMMatrix([S.sx*Math.cos(a),S.sx*Math.sin(a),Math.sin(b),Math.cos(b),0,0]);}
@@ -333,7 +351,7 @@ function becomeAnimal(S){
   $('h3').classList.remove('show');
   later(()=>$('hand').classList.add('down'),300);
   later(()=>{blip('chime');$('paws').src=FLOW.ANIMALS[S.id].paws;$('paws').classList.add('up');},1000);
-  later(()=>{$('banner').innerHTML=`You got the ${S.name}'s powers`;$('banner').classList.add('show');},1400);
+  later(()=>{$('banner').innerHTML=`The underpass turns you into ${/^[aeiou]/i.test(S.name)?'an':'a'} ${S.name.toLowerCase()}.`;$('banner').classList.add('show');},1400);
   later(()=>$('btns').classList.add('show'),2200);
 }
 $('again').onclick=()=>go(3);
@@ -341,7 +359,12 @@ $('enter').onclick=()=>{const id=chosen.id;document.body.style.transition='opaci
 $('endBtn').onclick=()=>{location.hash='';$('end').style.display='none';go(1);};
 
 addEventListener('pointerdown',()=>ac(),{once:true});
-if(location.hash==='#end')$('end').style.display='flex';
+if(/test/.test(location.search))document.body.classList.add('test');
+{const e=document.createElement('div');e.id='sub2';document.body.appendChild(e);}
+// 12/8 测试版：右上角「调整手」，拖两只手 / 滑杆调，复制数值发给 Claude
+HANDTUNE.attach({key:'opening',L:document.querySelector('#hand .hl'),R:document.querySelector('#hand .hr'),unit:'px',scale:()=>SCALE,
+  defaults:{L:{left:430,bottom:-175,height:577},R:{left:1241,bottom:-175,height:577}},
+  onOpen:()=>{if(!document.getElementById('s3').classList.contains('on'))go(3);$('hand').classList.remove('down');}});   // 回声那一行（放在 body 上，不跟着舞台缩放）
 go(1);
 }
 </script>
