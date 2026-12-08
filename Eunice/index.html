@@ -93,6 +93,7 @@ canvas.rain{position:absolute;inset:0;pointer-events:none;}
 #tools{display:none}
 body.test #tools{display:flex}
 #s1,#s2{cursor:pointer}
+#pickOne{position:absolute;left:120px;top:690px;width:250px;transform:rotate(-7deg) skewY(4deg);transform-origin:0 50%;opacity:.88;pointer-events:none}
 #sub2{position:fixed;left:50%;bottom:calc(9vh - 1.6em);transform:translateX(-50%);z-index:60;pointer-events:none;font:500 clamp(18px,1.9vw,26px)/1.3 'Cormorant Garamond',Georgia,serif;color:#fff;opacity:0;text-shadow:0 1px 3px #000;transition:opacity .8s}
 </style>
 </head>
@@ -133,6 +134,7 @@ body.test #tools{display:flex}
 
   <section class="scene" id="s3">
     <img class="bg" id="bg3" src="assets/opening/underpass.webp" alt="The bridge underpass">
+    <img id="pickOne" src="assets/opening/pick-one.png" alt="pick one">   <!-- 12/8：小孩用蜡笔在墙上写的 pick one（不要箭头） -->
     <div id="stickers"></div>
     <canvas class="rain" id="rain3" width="1920" height="1080"></canvas>
     <div id="hits"></div>
@@ -269,9 +271,9 @@ function enter3(){chosen=null;TEASE=[];later(()=>TEASE.forEach(f=>f()),1200);   
   bg.complete?start():bg.onload=start;
   later(async()=>{await MEMORY.say('Hello?',{keep:true});const e=$('sub2');blip('echo');
     // 12/8：回声重复几遍，一遍比一遍淡、一遍比一遍轻
-    for(const [op,vol] of [[.55,.5],[.38,.32],[.24,.2],[.13,.11]]){e.style.opacity=op;await VOICE.say(e,'…hello…',{echo:true,vol,pitch:.92});await new Promise(r=>setTimeout(r,350));}
-    e.style.opacity=0;document.getElementById('sub').style.opacity=0;await new Promise(r=>setTimeout(r,700));
-    if(!chosen)MEMORY.say('Peel one off…',{hold:5000});},900);}   // 12/8：撕贴纸提示，像心里话
+    // 12/8：最后一遍回声变成 …peel one…，像桥洞在回答你
+    for(const [txt,op,vol] of [['…hello…',.55,.5],['…hello…',.38,.32],['…hello…',.26,.22],['…peel one…',.3,.2]]){e.style.opacity=op;await VOICE.say(e,txt,{echo:true,vol,pitch:.92});await new Promise(r=>setTimeout(r,450));}
+    await new Promise(r=>setTimeout(r,1800));e.style.opacity=0;document.getElementById('sub').style.opacity=0;},900);}
 
 function wallMatrix(S){const r=Math.PI/180,a=S.ax*r,b=S.ay*r;
   return new DOMMatrix([S.sx*Math.cos(a),S.sx*Math.sin(a),Math.sin(b),Math.cos(b),0,0]);}
