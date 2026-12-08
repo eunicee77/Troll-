@@ -173,12 +173,15 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.r
 
 // ---------- 画面 ----------
 const renderer = new THREE.WebGLRenderer({antialias: true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, RHINO ? 1 : 1.5));   // 12/8：Retina 屏按 2 倍算太吃显卡，玩一会儿会黑屏、刷新
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.LinearToneMapping;
 renderer.toneMappingExposure = CONFIG.exposure;
 document.body.prepend(renderer.domElement);
+// 12/8：万一显卡撑不住（WebGL 丢失），不让浏览器整页刷新；恢复后关掉犀牛模糊，接着玩
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); console.warn('WebGL context lost'); });
+renderer.domElement.addEventListener('webglcontextrestored', () => { if (typeof POST !== 'undefined' && POST) POST.broken = true; });
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(CONFIG.sky);
 scene.fog = new THREE.Fog(CONFIG.sky, 16, 48);
@@ -215,8 +218,9 @@ const POST = RHINO ? (() => {
       void main(){
         float b = blurAt(vUv);
         vec4 acc = vec4(0.0); float ws = 0.0;
-        for (int i = 0; i < 64; i++) {
-          float fi = float(i); float r = sqrt((fi + 0.5) / 64.0) * maxR * b; float a = fi * 2.39996;
+        if (b < 0.02) { acc = texture2D(tColor, vUv); ws = 1.0; }   // 近处清楚：不用模糊，省显卡
+        else for (int i = 0; i < 20; i++) {
+          float fi = float(i); float r = sqrt((fi + 0.5) / 20.0) * maxR * b; float a = fi * 2.39996;
           vec2 uv = vUv + vec2(cos(a), sin(a)) * r * px;
           float w = 0.25 + blurAt(uv);   // 近处清楚的东西不要被抹到远处的糊里
           acc += texture2D(tColor, uv) * w; ws += w;
@@ -830,7 +834,7 @@ renderer.setAnimationLoop(() => {
   // 门：集齐石头后往旁边滑进墙里；走出去就离开
   if (doorOpen) {
     door.position.x = Math.min(DOOR_W + 0.05, door.position.x + dt * 1.2);
-    if (!leaving && player.z < -Dz + 0.2) { leaving = true; $('fade').style.opacity = 1; setTimeout(() => { const f = $('fade'); f.style.cssText += ';display:flex;align-items:center;justify-content:center;color:#eee;font-size:26px'; f.textContent = 'Room cleared! (test page: refresh to play again)'; }, 900); }
+    if (!leaving && player.z < -Dz + 0.2) { leaving = true; $('fade').style.opacity = 1; setTimeout(() => { if (ROOM.rooms.length > 1) { FLOW.next(ROOM); return; } const f = $('fade'); f.style.cssText += ';display:flex;align-items:center;justify-content:center;color:#eee;font-size:26px'; f.textContent = 'Room cleared! (test page: refresh to play again)'; }, 900); }   // 12/8：走出门去下一个房间（之前漏了，会停在测试页）
   }
 
   // 犀牛的眼睛：远处不动的东西是糊的（跑起来的箱子看得出在动，所以不糊）。凑近 / 按住 W 看得更远
