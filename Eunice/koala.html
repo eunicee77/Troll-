@@ -37,6 +37,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfd3d1;font:16px/1.4 
 #count{position:fixed;top:14px;right:14px;display:grid;gap:6px;color:#fff;text-shadow:0 1px 2px #000a;font-size:22px}
 #count span{display:flex;align-items:center;gap:6px;justify-content:flex-end}
 #count img{height:26px}
+/* 12/9 17:40：叶子数原来被右上角石头框挡住了 → 放在石头框下面一行靠右，自己一个小框 */
+#count{top:100px!important;z-index:41}#count span:has(>#lv){background:rgba(20,16,12,.55);padding:6px 14px;border-radius:12px;font:600 22px/1 'Jost',system-ui,sans-serif}
 #hint{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);background:#fffe;padding:6px 16px;border-radius:20px;font-size:20px;opacity:0;transition:opacity .2s;white-space:nowrap;pointer-events:none}
 #reveal{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);background:#fffe;border-radius:18px;padding:14px 22px;text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;font-size:22px}
 #reveal.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -115,6 +117,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfd3d1;font:16px/1.4 
 <script src="js/voice.js"></script>
 <script src="js/memory.js"></script>
 <script src="js/card.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/props.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -129,7 +133,7 @@ const C = {
   // the other animals: half speed until they eat a leaf; a leaf freezes them 4 s, then 8 s of normal speed
   slow: 0.5, leafFreeze: 4, leafBoost: 8,
   flyHeight: 3.2, climbHeight: 3.6, climbTime: 1.2, chargeTime: 1.4,
-  treeLeaves: 12, groundLeaves: 4, canopyLeaves: 4, stones: 5,
+  treeLeaves: 6, groundLeaves: 5, canopyLeaves: 0,   /* 12/9 晚：天上的叶子够不到 → 少放，多放地上 */ stones: 5,
   edge: { x: 9, zNear: 4.6, zFar: -25 },   // 12/8：河和桥缩短 1/3（24 → 16），草地也小一点      // 12/5: smaller banks so the room is quick to play
 };
 const $ = id => document.getElementById(id);
@@ -165,6 +169,7 @@ scene.background = new THREE.Color(0xcfd3d1);
 scene.fog = new THREE.Fog(0xc9cfcc, 6, 38);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 200);
 camera.rotation.order = 'YXZ';
+C.speed *= 1.05; C.flySpeed *= 1.05;   // 12/9 晚：原来的速度再快 5%
 const P = { x: 0, z: 4.2, yaw: 0, pitch: 0, y: C.eye, mode: 'walk', anim: 0, stun: 0, gain: 0, walkT: 0, closeT: 0, phase: 0, charge: 0 };
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -175,6 +180,8 @@ const T = {};
 const mgr = new THREE.LoadingManager();
 const loader = new THREE.TextureLoader(mgr);
 names.forEach(n => { T[n] = loader.load('assets/room4-koala/' + n + '.webp'); T[n].encoding = THREE.sRGBEncoding; });
+for (const k of [1, 2]) { T['round' + k] = loader.load('assets/room3-upside/stone' + k + '.png'); T['round' + k].encoding = THREE.sRGBEncoding; }   // 12/9：普通石头 = 她画的两块圆石头（方形青苔石只是水里的装饰）
+const normalStone = () => T[Math.random() < 0.5 ? 'round1' : 'round2'];
 T['lotus-side'] = loader.load('assets/room4-koala/lotus-side.png'); T['lotus-side'].encoding = THREE.sRGBEncoding;   // 12/8：她画的荷叶
 
 const targets = [], obst = [], fogs = [], leafSprites = [], grass = [], bills = [], movers = [];
@@ -243,7 +250,7 @@ function build() {
 
   // boxes: start bank, bridge middle, up the tree, far bank x3
   const boxSlots = [[5.5, 0, 3.6], [0, 0.08, -8], [TREE.x + 0.25, 3.55, TREE.z + 0.35], [-5, 0, -19.5], [4.5, 0, -22.2], [-2, 0, -23.8]];
-  const spotSlots = [[-7, 0, 3.6], [7.5, 0, 2.8], [7, 0, -18.5], [-7.8, 0, -23], [-8, 0, -18.8], [2.5, 0, -24.2], [8, 0, -23.5]];   // 12/8：水里那两个捡不到，去掉
+  const spotSlots = [[2.12, -0.38, -6.2], [-2.12, -0.38, -11.2], [-7, 0, 3.6],   /* 12/9 17:40 Eunice：水里靠桥的两块石头上也能放（离桥边 1.2 米，站在桥上够得着） */ [7.5, 0, 2.8], [7, 0, -19.5], [-7.8, 0, -23], [-8, 0, -19.8], [2.5, 0, -24.2], [8, 0, -23.5]];   // 12/9 晚：都在岸上，离河远一点   // 12/8：水里那两个捡不到，去掉
   const boxes = boxSlots.map((p, i) => {
     const s = sprite(T['box-closed2'], 0.75, ...p, false, i === 2 ? { fixed: 0 } : {});
     s.userData = { type: 'box', open: false, stone: null, tree: i === 2 };
@@ -255,17 +262,20 @@ function build() {
   // rocks in the stream (stones can sit on top), and some mossy ones
   sprite(T['rock-big'], 0.55, 2.7, -0.72, -5.3);
   sprite(T['rock-big'], 0.6, -3.2, -0.72, -11.3, true);
-  ROCKS.forEach(([x, z]) => sprite(T['stone-mossy'], rand(0.35, 0.6), x, -0.74, z, Math.random() < 0.5));
+  sprite(T['rock-big'], 0.62, 2.3, -0.74, -6.2); sprite(T['rock-big'], 0.62, -2.3, -0.74, -11.2, true);   // 12/9：靠桥的两块，上面可能放着要捡的石头
+  ROCKS.forEach(([x, z]) => sprite(T['rock-big'], rand(0.35, 0.6), x, -0.74, z, Math.random() < 0.5));   // 12/9 17:10：水里的装饰石 = 黄色扁石（stone-mossy 跟能捡的石头长一样，会混淆）
   spotSlots.forEach(p => obst.push({ x: p[0], z: p[2], r: 0.3, s: 1 }));
 
   // 5 stones in random slots; the dark one is the special (memory) stone
   const slots = boxes.map(b => ({ box: b })).concat(spotSlots.map(p => ({ spot: p })));
   slots.sort(() => Math.random() - 0.5);
+  { const w = slots.findIndex(s => s.spot && s.spot[1] < 0); if (w > 0) slots.unshift(slots.splice(w, 1)[0]); }   // 12/9 17:40：一定有一块放在桥边水里的石头上
   const SPECIAL = MEMORY.pickSpecial(C.stones);   // 12/8：特殊石头数量由 memory.js 统一分配
   slots.slice(0, C.stones).forEach((s, i) => {
     const special = SPECIAL.has(i);
-    if (s.box) s.box.userData.stone = { special };
-    else { const st = sprite(special ? T['stone-special'] : T['stone-mossy'], special ? 0.24 : 0.26, ...s.spot); st.userData = { type: 'stone', special }; targets.push(st); }
+    const tex = special ? T['stone-special'] : normalStone();
+    if (s.box) s.box.userData.stone = { special, tex };
+    else { const st = sprite(tex, special ? 0.24 : 0.3, ...s.spot); st.userData = { type: 'stone', special, tex }; targets.push(st); }
   });
 
   // trees
@@ -436,7 +446,7 @@ function build() {
   $('go').disabled = false; $('cam').disabled = false; $('cam').textContent = 'Allow camera';
   renderer.setAnimationLoop(loop);
 }
-mgr.onLoad = () => { build(); CARD.title('koala'); };   // 12/8：图片都载入好了，先浮出房间名
+mgr.onLoad = () => { build(); CARD.title('koala'); autoStart(); };   // 12/8：图片都载入好了，先浮出房间名
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 let lastYaw = null;
@@ -470,8 +480,8 @@ function interact(nx, ny) {
   const d = o.userData.type === 'tree' ? Math.hypot(P.x - TREE.x, P.z - TREE.z) : camera.position.distanceTo(c);
   if (d > C.reach) { hint('Too far, walk closer'); return; }
   const u = o.userData;
-  if (u.type === 'leaf') { o.visible = false; leaves++; hint('+1 leaf'); pickSound(); }
-  else if (u.type === 'stone') { o.visible = false; collect(u.special); }
+  if (u.type === 'leaf') { o.visible = false; leaves++; hint('+1 leaf'); pickSound(); GUIDE.did('leafpick'); }
+  else if (u.type === 'stone') { o.visible = false; collect(u.special, u.tex); }
   else if (u.type === 'tree') climb();
   else if (u.type === 'box' && !u.open) openBox(o);
 }
@@ -482,13 +492,13 @@ function openBox(o) {
   if (u.stone) {
     // the stone jumps out of the box towards you, so you can see which one it is
     const dx = P.x - o.position.x, dz = P.z - o.position.z, dl = Math.hypot(dx, dz) || 1;
-    const s = sprite(u.stone.special ? T['stone-special'] : T['stone-mossy'], 0.34, o.position.x + dx / dl * 0.5, o.position.y + 0.8, o.position.z + dz / dl * 0.5);
+    const s = sprite(u.stone.tex, 0.34, o.position.x + dx / dl * 0.5, o.position.y + 0.8, o.position.z + dz / dl * 0.5);
     s.material.depthTest = false; s.renderOrder = 5;
-    let t = 0; const id = setInterval(() => { t += 0.05; s.position.y += 0.02 * Math.cos(t * 2); if (t >= 1.1) { clearInterval(id); scene.remove(s); collect(u.stone.special); } }, 50);
+    let t = 0; const id = setInterval(() => { t += 0.05; s.position.y += 0.02 * Math.cos(t * 2); if (t >= 1.1) { clearInterval(id); scene.remove(s); collect(u.stone.special, u.stone.tex); } }, 50);
   } else hint('Empty box');
 }
 // ---------- can't find a stone? after 25 s without one, the nearest one sparkles ----------
-const HELP_AFTER = 25;
+const HELP_AFTER = 1e9;   // 12/9：找石头提示改由 guide.js 做
 let lostT = 0, spark = null;
 const sparkTex = canvasTex(128, 128, (g, w) => {
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,250,210,1)'); r.addColorStop(0.25, 'rgba(255,240,160,.7)'); r.addColorStop(1, 'rgba(255,230,140,0)');
@@ -504,9 +514,9 @@ function helpFind() {
   spark.position.set(o.position.x, o.position.y + o.scale.y + 0.15, o.position.z); spark.userData.t = 10; spark.visible = true;
   hint('Something glints over there…', 2.5);
 }
-function collect(special) {
+function collect(special, tex) {
   lostT = 0; if (spark) spark.visible = false;
-  stones++; $('st').textContent = stones;
+  stones++; $('st').textContent = stones; GUIDE.got(stones, tex && tex.image && tex.image.src);
   if (stones >= C.stones) winPending = true;
   MEMORY.stone(special, 'assets/room4-koala/stone-special.webp').then(() => {   // 12/8：特殊 → 拼图 + 字幕；普通 → Just a stone.
     if (winPending && !dead) { dead = true; paused = true; $('black').textContent = ''; $('black').style.opacity = 1; setTimeout(() => FLOW.next(ROOM), 1200); }   // 5 块齐了：直接去下一个房间
@@ -551,11 +561,37 @@ $('go').onclick = () => close('start');
 $('cam').onclick = async () => {
   $('cam').disabled = true; $('cam').textContent = 'Starting camera…';
   const ok = await TRACK.start();
-  if (ok) close('start');
+  if (ok) { try { sessionStorage.setItem('troll-cam', 'cam'); localStorage.setItem('troll-cam', 'cam|' + Date.now()); } catch (e) {} close('start'); }
   else { $('camMsg').textContent = "The camera isn't available here (the claude.ai preview blocks it). Open the game from GitHub Pages or Live Server to use it — the keyboard works for now."; $('cam').textContent = 'Camera unavailable'; }
 };
 $('avatar').onclick = () => open('panel');
 $('next').onclick = () => FLOW.next(ROOM);
+// 12/9：引导（guide.js）+ 摄像头只问一次
+GUIDE.init({ animal: A, room: 'koala', total: C.stones, onFreeLeaf: () => { leaves++; }, camera, targets: () => targets.filter(o => o.visible && (o.userData.type === 'stone' || (o.userData.type === 'box' && !o.userData.open && o.userData.stone))) });
+GUIDE.teach({ rhino: 'charge', owl: 'fly', bat: 'fly' }[A]);   /* 12/9 17:25：蝙蝠在考拉房也会飞 */ if (A === 'rhino') GUIDE.teach('lean'); if (A === 'koala') GUIDE.teach('leaf'); else GUIDE.teach(   /* 12/9 17:40：犀牛也要教捡叶子 */'pick');
+// 12/9：铁丝网 + Smellylands 剪报（会闪）+ 她拍的树和植物
+// 12/9 17:40：两棵不转身的树，专门贴照片（一棵在右边岸上，一棵在桥对面）。树干在图里的位置量过：tree1 树干中心约在图宽 TRUNK1 处
+const TRUNK1 = 0.56;
+const PHOTO_TREES = [{ x: 6.2, z: 2.9 }, { x: 2.4, z: -18.6 }];
+{ const _onLoad = mgr.onLoad; mgr.onLoad = () => { _onLoad();   // 图片载入后再种树（要用图的宽高）
+  PHOTO_TREES.forEach(p => { const h = 6.2, a = T.tree1.image.width / T.tree1.image.height, off = (TRUNK1 - 0.5) * h * a;
+    sprite(T.tree1, h, p.x - off, 0, p.z, false, { fixed: 0 }); obst.push({ x: p.x, z: p.z, r: 0.45 }); }); }; }
+PINS.init(THREE, scene, camera);
+{ const ft = loader.load('olivia/assets/room1/fence.png'); ft.encoding = THREE.sRGBEncoding; ft.wrapS = THREE.RepeatWrapping; ft.repeat.x = 2;
+  const fence = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.7), new THREE.MeshBasicMaterial({ map: ft, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide }));
+  fence.position.set(-6.3, 0.85, 1.2); scene.add(fence);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xc9cdd2 });   // 金属高光的柱子
+  for (const x of [-8.4, -4.2]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.8, 0.06), mat); p.position.set(x, 0.9, 1.2); scene.add(p); } }
+PINS.add({ cap: 'An old newspaper: people once called this place Smellylands.', src: 'props-1208/clipping-smellylands.png', w: 0.85, x: -6.3, y: 1.0, z: 1.23, glow: true });
+// 12/9 晚：照片不再竖在河里：两张贴铁丝网、一张钉在树上、一张木桩在岸边
+PINS.add({ cap: 'Berries by the underpass at Berrylands.', src: 'props-1209/koala-1-berries.png', w: 0.55, x: -7.7, y: 1.15, z: 1.23 });
+PINS.add({ cap: 'Plants growing over a wall at Berrylands.', src: 'props-1209/koala-2-wall.png', w: 0.4, x: PHOTO_TREES[0].x, y: 1.35, z: PHOTO_TREES[0].z + 0.03 });   // 12/9 17:40：铁丝网最多 2 张 → 这张贴到右边的树上
+PINS.add({ cap: 'A bare winter tree, where the bus stopped on the way to Berrylands.', src: 'props-1209/koala-3-tree.png', w: 0.5, x: -3.98, y: 1.35, z: 1.43 });   // 12/9 17:30：贴在大树（tree-climb 正面那片）的树干上——树干在图宽 31%～38% 处 = 世界 x ≈ -3.98，宽 0.58 米
+PINS.add({ cap: 'Fallen leaves on the pavement at Berrylands.', src: 'props-1209/koala-4-leaves.png', w: 0.4, x: PHOTO_TREES[1].x, y: 1.35, z: PHOTO_TREES[1].z + 0.03 });   // 12/9 17:40：贴到桥对面的树上（木桩拿掉）
+// 12/9 17:40 Eunice：污水厂圆形水池删掉（太丑）
+if (ROOM.i === 0) PINS.noteNearStone(() => targets.filter(o => o.visible && o.userData.type === 'stone'));
+$('go').addEventListener('click', () => { try { sessionStorage.setItem('troll-cam', 'key'); localStorage.setItem('troll-cam', 'key|' + Date.now()); } catch (e) {} });
+function autoStart() { let c = null; try { c = sessionStorage.getItem('troll-cam'); if (!c) { const [v, t] = (localStorage.getItem('troll-cam') || '').split('|'); if (v && Date.now() - +t < 4 * 3600e3) c = v; } } catch (e) {} if (!c) return; if (c === 'cam') TRACK.start(); close('start'); }
 
 // Space: koala climbs the tree, owl and bat fly up / land
 function climb() {
@@ -576,10 +612,14 @@ function pickSound() {
   a.currentTime = Math.random() * 11; a.volume = 1; a.play().catch(() => {});
   setTimeout(() => { pickSound.f = setInterval(() => { a.volume = Math.max(0, a.volume - .1); if (a.volume <= 0) { clearInterval(pickSound.f); a.pause(); } }, 40); }, 1200);
 }
+let eatCD = 0;
 function eat() {
+  if (performance.now() < eatCD) return;   // 12/9 晚：一次吃一片，2 秒后才能再吃
+  eatCD = performance.now() + 2000;
   if (paused || P.stun > 0) return;
   if (leaves <= 0) { hint('No leaves! Pick some from the eucalyptus trees'); return; }
   leaves--;
+  GUIDE.did('mouth');
   if (KOALA) { P.stun = C.stun; P.gain = C.leafGain; hint('Munch…', 1.2); }
   else { P.stun = C.leafFreeze; P.gain = 0; hint('Eucalyptus! You feel dizzy…', 2); }
 }
@@ -603,7 +643,8 @@ let roomT = 0;   // 进房间多久了
 function hurt(n) {
   if (dead) return;
   hp = Math.max(0, hp - n);
-  if (hp <= 0) { dead = true; paused = true; $('black').style.opacity = 1; setTimeout(() => location.reload(), 2800); }
+  if (hp <= 0) { dead = true; paused = true; $('black').style.opacity = 1;   // 12/9：不重来：黑 2 秒，原地醒来，血回一半，石头保留
+    setTimeout(() => { hp = INFO.hp / 2; $('black').style.opacity = 0; dead = false; paused = false; }, 2000); }
 }
 
 addEventListener('keydown', e => {
@@ -700,9 +741,11 @@ function update(dt) {
     const u = o.userData;
     if (u.type === 'box' && !u.open && !u.tree && Math.hypot(P.x - o.position.x, P.z - o.position.z) < 1.15) { openBox(o); shake = 0.35; }
   });
+  // 12/9 17:40：犀牛走近挂着箱子的树 → 主角嘀咕一句，提示可以撞树
+  if (A === 'rhino' && treeBox.userData.tree && !window.__rhinoTreeTold && Math.hypot(P.x - TREE.x, P.z - TREE.z) < 2.8) { window.__rhinoTreeTold = true; if (window.MEMORY) MEMORY.say("A box up in the tree… I can't climb.", { hold: 2600 }); GUIDE.teach('ramtree'); }   // 12/9 17:50 Eunice 选 A：走近就弹大卡片「冲过去撞树，箱子会掉下来」
   // rhino charge into the climbing tree: the box falls out
   if (charging && treeBox.userData.tree && Math.hypot(P.x - TREE.x, P.z - TREE.z) < 1.4) {
-    treeBox.userData.tree = false; shake = 0.5; hint('Thud! Something fell out of the tree', 2);
+    treeBox.userData.tree = false; shake = 0.5; hint('Thud! Something fell out of the tree', 2); GUIDE.did('ramtree');
     const id = setInterval(() => { treeBox.position.y = Math.max(0, treeBox.position.y - 0.25); if (treeBox.position.y <= 0) { clearInterval(id); bills.push(treeBox); } }, 30);
   }
   // climbing (koala) / flying up and down (owl, bat)
@@ -724,9 +767,10 @@ function update(dt) {
   scene.fog.near = 7 - 5.5 * fogLevel; scene.fog.far = 40 - 24 * fogLevel;
   $('fog').style.opacity = 0.12 + 0.55 * fogLevel;
   skyDark.forEach(m => m.material.opacity = Math.min(1, fogLevel * 1.1));
+  GUIDE.poison(false);
   // the fog hurts everyone except the koala; thicker fog and flying hurt more
   roomT += dt;
-  if (!KOALA && roomT > 15) hurt(0.4 * INFO.fog * (0.4 + fogLevel) * (flying() ? 1.5 : 1) * dt);   // 12/8：毒气减到 40%，进门 15 秒内不扣血
+  if (!KOALA && roomT > 15) GUIDE.poison(true); hurt(0.4 * INFO.fog * (0.4 + fogLevel) * (flying() ? 1.5 : 1) * dt);   // 12/8：毒气减到 40%，进门 15 秒内不扣血
   // things that move
   lostT += dt; if (lostT > HELP_AFTER) { lostT = 0; helpFind(); }
   if (spark && spark.visible) { spark.userData.t -= dt; const k = 0.75 + 0.35 * Math.sin(clock.elapsedTime * 6); spark.scale.set(0.6 * k, 0.6 * k, 1); spark.material.opacity = Math.min(1, spark.userData.t / 2); if (spark.userData.t <= 0) spark.visible = false; }

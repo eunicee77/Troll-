@@ -124,7 +124,8 @@
     state.mic = peak; if (mic.ac.state !== 'running') state.micMsg = 'mic paused, click the page';
     else if (state.micMsg.startsWith('mic paused')) state.micMsg = 'mic';
     if (mic.cool > 0) mic.cool -= dt;
-    if (peak > CFG.clapPeak && peak > mic.avg * CFG.clapOverAvg && mic.cool <= 0) { emit('clap'); mic.cool = 0.35; state.lastClap = now; }
+    // 12/9：游戏自己在出声（敲击、脚步）时不算拍手——之前麦克风把喇叭里的敲击声当成拍手，黑暗房一直整个亮
+    if (peak > CFG.clapPeak && peak > mic.avg * CFG.clapOverAvg && mic.cool <= 0 && !(window.__quietMic && now < window.__quietMic)) { emit('clap'); mic.cool = 0.35; state.lastClap = now; }
     mic.avg += (Math.max(rms, 0.003) - mic.avg) * Math.min(1, dt * 1.5);   // the room's usual loudness, follows slowly
     if (dbg) drawDebug();
   }

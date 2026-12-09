@@ -108,6 +108,8 @@
 <script src="../js/voice.js"></script>
 <script src="../js/memory.js"></script>
 <script src="../js/card.js"></script>
+<script src="../js/guide.js"></script>
+<script src="../js/props.js"></script>
 <script src="js/controls.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -177,6 +179,7 @@ const CONFIG = {
   hearFar: 14,
 };
 const $ = id => document.getElementById(id);
+if (CONFIG.speed) CONFIG.speed *= 1.05; if (CONFIG.flySpeed) CONFIG.flySpeed *= 1.05;   // 12/9 晚：原来的速度再快 5%
 const W = CONFIG.width / 2, Dz = CONFIG.depth / 2, WH = CONFIG.wallH;
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -625,14 +628,14 @@ function nearestFree(x, z, r) {   // 一圈一圈往外找最近的空地
 
 // ---------- 石头：5 块，随机放在其中 5 个箱子里（每局都不一样）----------
 const TOTAL = CONFIG.stones;
-shuffle([...boxes]).slice(0, TOTAL).forEach((b, i) => b.stone = [T.stone1, T.stone2, T.stone3][Math.random() * 3 | 0]);
+shuffle([...boxes]).slice(0, TOTAL).forEach((b, i) => b.stone = [T.stone2, T.stone3][Math.random() * 2 | 0]   /* 12/9 17:10 亲眼看过：olivia/common 里 stone1 = 黄色扁青苔石（只做水里装饰）；能捡的是 stone2 灰色 + stone3 灰色带青苔 */);
 window.__answer = () => boxes.map((b, i) => b.stone ? i : -1).filter(i => i >= 0);   // 测试用：控制台输入 __answer() 看石头在哪几个箱子
 
 // ---------- 提示、捡石头、开门 ----------
 function toast(msg, ms = 2400) { const el = $('toast'); el.textContent = msg; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, ms); }
 let stonesGot = 0, doorOpen = false, leaving = false, doorHint = 0;
 function gotStone(tex) {
-  stonesGot++; $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`; snd.chime();
+  stonesGot++; GUIDE.got(stonesGot, tex && tex.image && tex.image.src); $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`; snd.chime();
   const mem = MEMORY.stone(stonesGot >= TOTAL, T.stone_special.image.src);   // 12/8：前 4 块 Just a stone.；第 5 块 → 拼图 6 → The kid… is me.
   // 找齐了：门还不开。Brownie 马上出来，把相机递给你；接过相机，门铃才响、门才打开
   if (stonesGot >= TOTAL) {
@@ -895,7 +898,14 @@ function clickAt(e) {
 // ---------- 操作（和别的房间一样，在 js/controls.js）----------
 CTRL.init(CTRL_AS, {toast, room: ROOM});
 CTRL.cameraButton($('camBtn'), $('camMsg'));
-CARD.mount({ room: ROOM.room, animal: ROOM.animal, camBtn: $('camBtn') });   // 12/8：统一的说明卡片
+CARD.mount({ room: ROOM.room, animal: ROOM.animal, camBtn: $('camBtn') });
+GUIDE.init({ animal: ANIMAL, room: 'artefact', total: TOTAL, camera, targets: () => [...boxes.filter(b => b.stone && !b.opened).map(b => b.g || b.closed)] });
+GUIDE.teach({ rhino: 'charge', owl: 'fly', bat: 'clap' }[ANIMAL]); if (ANIMAL === 'rhino') GUIDE.teach('lean'); if (ANIMAL === 'bat') GUIDE.teach('fly');   // 12/9 17:25：蝙蝠在这个房间也会飞，也要教
+// 12/9：长椅照片（粉笔 Our bench.）+ 铭牌那一行 + 相框订单，贴在右边墙上（左边墙有窗户）
+PINS.init(THREE, scene, camera);
+PINS.add({ cap: 'A bench near the station.', src: 'props-1209/art-1-bench.png', w: 0.95, x: W - 0.04, y: 1.45, z: -0.7, ry: -Math.PI / 2 });
+PINS.add({ cap: 'The words on the bench.', src: 'props-1209/art-2-plaque.png', w: 0.95, x: W - 0.04, y: 2.05, z: -0.7, ry: -Math.PI / 2 });
+PINS.add({ cap: 'A framing order from 2009.', src: 'props-1208/framing-order-slip.png', w: 0.6, x: W - 0.04, y: 1.45, z: -1.75, ry: -Math.PI / 2, glow: true });   // 12/8：统一的说明卡片
 let hang = false, leaves = 0;   // 叶子：之后从考拉房间带过来；现在测试按 L
 let hp = CONFIG.hp, hunger = CONFIG.hungerStart, stunT = 0, stunGain = 0, walkT = 0, closeT = 0, hungryHint = 0;
 $('helpPro').innerHTML = ''; $('helpW').innerHTML = '';   // 没有动物能力的说明
@@ -915,6 +925,7 @@ function becomeHuman() {   // 12/8：变成人手 —— Eunice 画的那双手�
 }
 const HH = (() => {
   const box = document.createElement('div'); box.id = 'humanHands';
+  setTimeout(() => box.animate([{ filter: 'none' }, { filter: 'drop-shadow(0 0 16px rgba(255,70,55,.95)) drop-shadow(0 0 4px rgba(255,90,70,.9))' }, { filter: 'none' }], { duration: 1500, iterations: 3, easing: 'ease-in-out' }), 1200);   // 12/9 晚：变回人手，红绳亮三下
   box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .8s';
   box.innerHTML = '<img src="../ending/hand-l.webp" alt="" style="position:absolute;left:21.5vw;bottom:-17.8vh;height:54vh"><img src="../ending/hand-r.webp" alt="" style="position:absolute;left:64.1vw;bottom:-13vh;height:51vh">';   // 12/8 她调好的位置
   document.body.appendChild(box);
@@ -1032,7 +1043,7 @@ renderer.setAnimationLoop(() => {
     if (stunT > 0) { stunT -= dt; if (stunT <= 0) { hunger = Math.min(CONFIG.hungerMax, hunger + stunGain); walkT = 0; } }
     if (closeT > 0) closeT -= dt;
     huBar();
-    if (hunger <= 0 && t > hungryHint) { toast("You're getting sleepy. Eat a leaf! (W or open your mouth)", 2500); hungryHint = t + 12; }
+    if (hunger <= 0 && t > hungryHint) { GUIDE.teach('mouth'); toast("You're getting sleepy. Eat a leaf! (W or open your mouth)", 2500); hungryHint = t + 12; }
   }
   if (hang && c.flying) { hang = false; modeText(); }
   if (hang && hp < CONFIG.hp) { hp = Math.min(CONFIG.hp, hp + CONFIG.hangHeal * dt); hpBar(); }

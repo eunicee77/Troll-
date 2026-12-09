@@ -8,9 +8,12 @@
 (function () {
   const ROOT = new URL('..', document.currentScript.src).href;
   const IMG = ROOT + 'assets/memory/';
-  const LINES = ['A piece of… something.', "I've seen this somewhere.", 'Did I… draw this?',
-                 "There's someone else in it.", "Why can't I remember him?", 'The kid… is me.'];
-  const ORDER = [1, 5, 6, 4, 2, 3];   // 12/8：最后一块固定是有小孩脸的那块（piece-3），配 The kid… is me.   // 第几次捡到 → 亮哪一块（piece-N.png 按位置编号；6 是右下角红绳那块）
+  const ORDER = [1, 5, 6, 4, 2, 3];
+  // 12/9 晚：最后一块固定 The kid… is me.；右下角红绳那块（piece 6）从两句里挑；其他从下面随机抽，不重复
+  const POOL = ['A piece of… something.', "I've seen this somewhere.", 'Who is this?', 'I know these animals.',
+                'Someone kept this for a long time.', 'Why does this feel so familiar?', 'Drawn in crayon. By a child.', "It's starting to come together."].sort(() => Math.random() - 0.5);
+  const P6 = ["It looks like a warm child's drawing.", 'Who is this person?'][Math.random() * 2 | 0];
+  const LINES = ORDER.map((p, i) => i === 5 ? 'The kid… is me.' : p === 6 ? P6 : POOL.pop());   // 12/8：最后一块固定是有小孩脸的那块（piece-3），配 The kid… is me.   // 第几次捡到 → 亮哪一块（piece-N.png 按位置编号；6 是右下角红绳那块）
 
   // ---- 字体 + 样式 ----
   const fl = document.createElement('link'); fl.rel = 'stylesheet';
@@ -66,6 +69,7 @@
 
   const M = {
     active: false, quota: 1, offset: 5, found: 0, LINES, say,
+    stop() { sayId++; typing = Promise.resolve(); if (window.VOICE && VOICE.stop) VOICE.stop(); if (sub) { sub.style.opacity = 0; sub.textContent = ''; } },   // 12/9：开场重播用
     setup(ROOM) {
       const n = ROOM.rooms.length, i = ROOM.i, room = ROOM.rooms[i];
       if (n === 1) { M.quota = room === 'artefact' ? 1 : 2; M.offset = room === 'artefact' ? 5 : 0; }   // 单独测试一个房间

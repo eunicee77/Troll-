@@ -80,6 +80,8 @@
 <script src="../js/voice.js"></script>
 <script src="../js/memory.js"></script>
 <script src="../js/card.js"></script>
+<script src="../js/guide.js"></script>
+<script src="../js/props.js"></script>
 <script src="js/controls.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -167,6 +169,7 @@ const CONFIG = {
   volume: 0.8,
 };
 const $ = id => document.getElementById(id);
+if (CONFIG.speed) CONFIG.speed *= 1.05; if (CONFIG.flySpeed) CONFIG.flySpeed *= 1.05;   // 12/9 晚：原来的速度再快 5%
 const W = CONFIG.width / 2, Dz = CONFIG.depth / 2, WH = CONFIG.wallH;
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -459,6 +462,12 @@ function slide(x, z, r, dirX, dirZ, canPush) {
 
 // ---------- 箱子（会跑！）----------
 const boxes = [];
+function boxCount(p, txt) {   // 12/9：点箱子时在箱子上方飘一个数字
+  if (!document.getElementById('qcCss')) { const c = document.createElement('style'); c.id = 'qcCss'; c.textContent = `.qCount{position:fixed;z-index:45;pointer-events:none;transform:translate(-50%,-50%);font:600 38px/1 'Jost',system-ui,sans-serif;color:#f6ecd6;text-shadow:0 2px 6px #000,0 0 14px rgba(0,0,0,.6);animation:qcUp 1.1s ease-out forwards}@keyframes qcUp{0%{opacity:0;margin-top:8px}15%{opacity:1}70%{opacity:1}100%{opacity:0;margin-top:-36px}}`; document.head.appendChild(c); }
+  const v = new THREE.Vector3(p.x, (p.y || 0) + 0.7, p.z).project(camera); if (v.z > 1) return;
+  const el = document.createElement('div'); el.className = 'qCount'; el.textContent = txt;
+  el.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - v.y) / 2 * innerHeight) + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 1200);
+}
 const runW = CONFIG.boxW * 3;   // 跑步图里箱子大约占整张图宽的 1/3
 for (let i = 0; i < CONFIG.boxes; i++) {
   let x, z, n = 0; do { x = (Math.random() - .5) * (2 * W - 2.5); z = (Math.random() - .5) * (2 * Dz - 4) - 1; } while ((blocked(x, z, 0.9) || Math.hypot(x, z - (Dz - 1.2)) < 4) && ++n < 200);
@@ -471,7 +480,7 @@ for (let i = 0; i < CONFIG.boxes; i++) {
 // ---------- 石头：5 块随机放（道具后面、推车上、箱子里都有可能）----------
 const TOTAL = CONFIG.stones;
 const SPECIAL = MEMORY.pickSpecial(TOTAL);   // 12/8：特殊石头数量由 memory.js 统一分配
-const stoneTexes = [...Array(TOTAL)].map((_, i) => SPECIAL.has(i) ? T.stone_special : [T.stone1, T.stone2, T.stone3][Math.random() * 3 | 0]);
+const stoneTexes = [...Array(TOTAL)].map((_, i) => SPECIAL.has(i) ? T.stone_special : [T.stone2, T.stone3][Math.random() * 2 | 0]   /* 12/9 17:10 亲眼看过：olivia/common 里 stone1 = 黄色扁青苔石（只做水里装饰）；能捡的是 stone2 灰色 + stone3 灰色带青苔 */);
 const spots = shuffle([...props.filter(p => p.spot).map(p => ({p})), ...boxes.map(b => ({b}))]).slice(0, TOTAL);
 const stones = [];
 spots.forEach((sp, i) => {
@@ -511,9 +520,11 @@ function toast(msg, ms = 2200) { const el = $('toast'); el.textContent = msg; el
 let stonesGot = 0, doorOpen = false, leaving = false, doorHint = 0;
 const sharpOf = m => m.userData.sharp || m.material.map;   // 犀牛远看时贴的是糊图，卡片要用原图
 function gotStone(tex) {
-  stonesGot++; $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`; snd.chime();
+  stonesGot++; GUIDE.got(stonesGot, tex && tex.image && tex.image.src); $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`; snd.chime();
   const mem = MEMORY.stone(tex === T.stone_special, tex.image.src);   // 12/8：特殊 → 拼图 + 字幕；普通 → Just a stone.
-  if (stonesGot >= TOTAL) { doorOpen = true; snd.thud(1); mem.then(() => toast('Clank! The door at the far end slides open.', 3500)); }
+  if (stonesGot >= TOTAL) { doorOpen = true; snd.thud(1); mem.then(() => toast('Clank! The door at the far end slides open.', 3500));
+    { const dm = new THREE.Object3D(); door.getWorldPosition(dm.position); scene.add(dm); GUIDE.door(dm); }   // 12/9 17:45：集齐石头 → 箭头指向门
+    mem.then(() => window.MEMORY && MEMORY.say("Clank… the door's open. Time to go.", { hold: 3200 })); }
 }
 function takeStone(s) { s.taken = true; s.host.g.remove(s.holder); s.host.stone = null; gotStone(sharpOf(s.m)); }
 // 箱子打开：有石头就跳向玩家，然后弹卡片；没有就说空的
@@ -568,6 +579,7 @@ function clickAt(e) {
       toast(rhinoHint ? 'Got it! Now charge!' : 'The box freezes! Bow your head (or hold S) and charge into it.'); rhinoHint = true;
     } else {       // 其他动物：要点三下
       b.clicks++; b.stun = CONFIG.clickStop; b.vx = b.vz = 0; snd.thud(0.4);
+      boxCount(hp0, `${Math.min(b.clicks, CONFIG.clicksToOpen)} / ${CONFIG.clicksToOpen}`);   // 12/9 17:20 Eunice 定：恢复次数显示（箱子上方飘出 1 / 3、2 / 3）
       if (b.clicks >= CONFIG.clicksToOpen) openBox(b, false);
       else toast(`The lid won't budge… (${b.clicks} / ${CONFIG.clicksToOpen})`);
     }
@@ -580,7 +592,17 @@ function clickAt(e) {
 // ---------- 操作（键盘 + 身体动作，和 Eunice 一样，在 js/controls.js）----------
 CTRL.init(ANIMAL, {toast, room: ROOM});
 CTRL.cameraButton($('camBtn'), $('camMsg'));
-CARD.mount({ room: ROOM.room, animal: ROOM.animal, camBtn: $('camBtn') });   // 12/8：统一的说明卡片
+CARD.mount({ room: ROOM.room, animal: ROOM.animal, camBtn: $('camBtn') });
+GUIDE.init({ animal: ANIMAL, room: 'quake', total: TOTAL, camera, targets: () => [...(typeof stones !== 'undefined' ? stones : []).filter(s => !s.taken).map(s => s.holder), ...boxes.filter(b => b.stone && !b.opened).map(b => b.g || b.closed)] });
+GUIDE.teach({ rhino: 'charge', owl: 'fly', bat: 'clap' }[ANIMAL]); if (ANIMAL === 'rhino') GUIDE.teach('lean'); if (ANIMAL === 'bat') GUIDE.teach('fly');   // 12/9 17:25：蝙蝠在这个房间也会飞，也要教
+// 12/9：工地围挡（左边砖墙，一进门就看到）：空店铺 2015 + 规划公示（会闪）+ 有 Artefact 的那排店
+PINS.init(THREE, scene, camera);
+[['props-1209/quake-1-empty2015.png', -1, Dz - 2.2, 1.25], ['props-1208/planning-notice-chiltern-works.png', 1, 0, 1.0, true], ['props-1209/quake-2-artefact.png', -1, -Dz + 2.8, 1.2]]
+  .forEach(([src, side, z, w, glow]) => PINS.add({ cap: ({   // 12/9 17:35：说明（两张商店照片都是 2015-01-30，geograph 上查过）
+    'props-1209/quake-1-empty2015.png': 'Empty shops on Chiltern Drive, by Berrylands station. 2015.',
+    'props-1208/planning-notice-chiltern-works.png': 'A planning notice: new flats here, approved in May 2023.',
+    'props-1209/quake-2-artefact.png': 'Shops on Chiltern Drive, 2015.' })[src], src, w, x: side * (W - 0.06), y: 1.7, z, ry: -side * Math.PI / 2, glow }));   // 12/9 晚：分散开贴
+if (ROOM.i === 0) PINS.noteNearStone(() => stones.filter(s => !s.taken).map(s => s.holder));   // 12/8：统一的说明卡片
 let hang = false, leaves = ANIMAL === 'koala' ? 10 : 0, echoT = 0, echoCD = 0;
 const KOALA = ANIMAL === 'koala';
 let hp = CONFIG.hp, hunger = CONFIG.hungerStart, stunT = 0, stunGain = 0, walkT = 0, closeT = 0, hungryHint = 0;
@@ -732,7 +754,7 @@ renderer.setAnimationLoop(() => {
     if (stunT > 0) { stunT -= dt; if (stunT <= 0) { hunger = Math.min(CONFIG.hungerMax, hunger + stunGain); walkT = 0; } }
     if (closeT > 0) closeT -= dt;
     huBar();
-    if (hunger <= 0 && t > hungryHint) { toast("You're getting sleepy. Eat a leaf! (W or open your mouth)", 2500); hungryHint = t + 12; }
+    if (hunger <= 0 && t > hungryHint) { GUIDE.teach('mouth'); toast("You're getting sleepy. Eat a leaf! (W or open your mouth)", 2500); hungryHint = t + 12; }
   }
   // 蝙蝠倒挂回血（飞起来就自动松开）
   if (hang && c.flying) { hang = false; modeText(); }

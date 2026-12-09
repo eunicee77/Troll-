@@ -101,6 +101,8 @@
 <script src="../js/voice.js"></script>
 <script src="../js/memory.js"></script>
 <script src="../js/card.js"></script>
+<script src="../js/guide.js"></script>
+<script src="../js/props.js"></script>
 <script src="js/controls.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -159,6 +161,7 @@ const CONFIG = {
   glintGap: 7,         // 猫头鹰的金光：至少隔几秒才闪一次
 };
 const $ = id => document.getElementById(id);
+if (CONFIG.speed) CONFIG.speed *= 1.05; if (CONFIG.flySpeed) CONFIG.flySpeed *= 1.05;   // 12/9 晚：原来的速度再快 5%
 const W = CONFIG.width / 2, Dz = CONFIG.depth / 2, WH = CONFIG.wallH;
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -311,7 +314,7 @@ function slide(x, z, r, dirX, dirZ) {
 // ---------- 石头：5 块，随机藏在行李后面或箱子里 ----------
 const TOTAL = CONFIG.stones;
 const SPECIAL = MEMORY.pickSpecial(TOTAL);   // 12/8：特殊石头数量由 memory.js 统一分配
-const stoneTexes = [...Array(TOTAL)].map((_, i) => SPECIAL.has(i) ? T.stone_special : [T.stone1, T.stone2, T.stone3][Math.random() * 3 | 0]);
+const stoneTexes = [...Array(TOTAL)].map((_, i) => SPECIAL.has(i) ? T.stone_special : [T.stone2, T.stone3][Math.random() * 2 | 0]   /* 12/9 17:10 亲眼看过：olivia/common 里 stone1 = 黄色扁青苔石（只做水里装饰）；能捡的是 stone2 灰色 + stone3 灰色带青苔 */);
 const spots = shuffle([...props.map(p => ({p})), ...boxes.map(b => ({b}))]).slice(0, TOTAL);
 const stones = [];   // 每块石头 {host 在哪, pos() 世界位置, taken}
 spots.forEach((sp, i) => {
@@ -338,9 +341,11 @@ function setStoneLocal(s) {   // 走近了，石头从行李后面滑到旁边�
 function toast(msg, ms = 2200) { const el = $('toast'); el.textContent = msg; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, ms); }
 let stonesGot = 0, doorOpen = false, leaving = false, doorHint = 0;
 function gotStone(tex) {
-  stonesGot++; $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`; snd.chime();
+  stonesGot++; GUIDE.got(stonesGot, tex && tex.image && tex.image.src); $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`; snd.chime();
   const mem = MEMORY.stone(tex === T.stone_special, tex.image.src);   // 12/8：特殊 → 拼图 + 字幕；普通 → Just a stone.
-  if (stonesGot >= TOTAL) { doorOpen = true; snd.thud(1); mem.then(() => toast('Clank! The iron door slides open. The tapping stops.', 3500)); }
+  if (stonesGot >= TOTAL) { doorOpen = true; snd.thud(1); mem.then(() => toast('Clank! The iron door slides open. The tapping stops.', 3500));
+    { const dm = new THREE.Object3D(); door.getWorldPosition(dm.position); scene.add(dm); GUIDE.door(dm); }   // 12/9 17:45：集齐石头 → 箭头指向门
+    mem.then(() => window.MEMORY && MEMORY.say("Clank… the door's open. Time to go.", { hold: 3200 })); }
   else helper.moveOn();
 }
 function takeStone(s) { s.taken = true; s.host.g.remove(s.holder); s.host.stone = null; gotStone(s.m.material.map); }
@@ -397,7 +402,11 @@ function clickAt(e) {
 // ---------- 操作（和地震房一样，在 js/controls.js）----------
 CTRL.init(ANIMAL, {toast, room: ROOM});
 CTRL.cameraButton($('camBtn'), $('camMsg'));
-CARD.mount({ room: ROOM.room, animal: ROOM.animal, camBtn: $('camBtn') });   // 12/8：统一的说明卡片
+CARD.mount({ room: ROOM.room, animal: ROOM.animal, camBtn: $('camBtn') });
+GUIDE.init({ animal: ANIMAL, room: 'dark', total: TOTAL, camera, targets: () => [...(typeof stones !== 'undefined' ? stones : []).filter(s => !s.taken).map(s => s.holder), ...boxes.filter(b => b.stone && !b.opened).map(b => b.g || b.closed)] });
+GUIDE.teach({ rhino: 'charge', owl: 'fly', bat: 'clap' }[ANIMAL]); if (ANIMAL === 'rhino') GUIDE.teach('lean'); if (ANIMAL === 'bat') GUIDE.teach('fly');   // 12/9 17:25：蝙蝠在这个房间也会飞，也要教
+PINS.init(THREE, scene, camera);
+if (ROOM.i === 0) PINS.noteNearStone(() => stones.filter(s => !s.taken).map(s => s.holder));   // 12/8：统一的说明卡片
 let hang = false, leaves = KOALA ? 10 : 0, echoT = 0, echoCD = 0;
 let hp = CONFIG.hp, hunger = CONFIG.hungerStart, stunT = 0, stunGain = 0, walkT = 0, closeT = 0, hungryHint = 0, bumpT = 0;
 $('helpPro').innerHTML = {
@@ -468,6 +477,7 @@ const snd = (() => {
   const okRaw = () => { if (!ac || ac.state === 'closed') return false; if (ac.state !== 'running') ac.resume(); return true; };
   const ok = () => okRaw() && started;   // 试听卡片还在的时候：什么声音都没有（试听按钮除外）
   // 3D 声音：放在房间里的某个位置
+  function quiet(sec) { window.__quietMic = Math.max(window.__quietMic || 0, performance.now() + sec * 1000); }   // 12/9：这段时间麦克风不认拍手
   function at(x, z, y = 0.4) {
     const p = ac.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.rolloffFactor = 0;   // 立体声只管方向
     // 音量按距离算：贴着你 = 1，越远越小，但再远也听得到（最小 hearMin）
@@ -498,7 +508,7 @@ const snd = (() => {
     },
     // knocker：像拳头敲木门，低、慢、重：“咚——咚”。n 下；hard = 猛敲。x 为 null 时是试听（不放在房间里）
     knock(x, z, n, hard) {
-      if (!(x == null ? okRaw() : ok())) return 0; const out = x == null ? master : at(x, z), t0 = ac.currentTime + 0.02, gap = hard ? 0.16 : 0.42;
+      if (!(x == null ? okRaw() : ok())) return 0; const out = x == null ? master : at(x, z), t0 = ac.currentTime + 0.02, gap = hard ? 0.16 : 0.42; quiet((n - 1) * gap + 0.5);
       for (let i = 0; i < n; i++) {
         const k = t0 + i * gap, v = CONFIG.knockLoud * (hard ? 1.4 : 1);
         hit(out, k, {freq: 65, decay: 0.35, vol: v, noiseF: 220, noiseQ: 0.9, noiseVol: v * 0.8});   // 低低的“咚”
@@ -508,7 +518,7 @@ const snd = (() => {
     },
     // coblynau：矿工小锤子敲在石头上，又高又亮、带回音的“叮——叮”（金属声），和 knocker 的低沉木头声完全不一样
     tap(x, z, n = 3, fast = false) {
-      if (!(x == null ? okRaw() : ok())) return 0; const out = x == null ? master : at(x, z, 0.2), t0 = ac.currentTime + 0.02, gap = fast ? 0.17 : 0.3;
+      if (!(x == null ? okRaw() : ok())) return 0; const out = x == null ? master : at(x, z, 0.2), t0 = ac.currentTime + 0.02, gap = fast ? 0.17 : 0.3; quiet((n - 1) * gap + 0.6);
       for (let i = 0; i < n; i++) {
         const k = t0 + i * gap, base = 1650 + (i % 2) * 220;
         [[1, 0.5], [2.76, 0.22], [5.4, 0.1]].forEach(([m, v]) => {   // 金属的几个泛音，听起来像“叮”
@@ -521,23 +531,23 @@ const snd = (() => {
       return (n - 1) * gap + 0.5;   // 这串声音有多长（秒）
     },
     echo() {
-      if (!ok()) return; [0, .18, .36, .54].forEach((d, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d; o.type = 'triangle'; o.frequency.value = 1800;
+      if (!ok()) return; quiet(0.8); [0, .18, .36, .54].forEach((d, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d; o.type = 'triangle'; o.frequency.value = 1800;
         g.gain.setValueAtTime(0.08 / (i + 1), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g).connect(master); o.start(t); o.stop(t + 0.15); });
     },
     thud(v = 0.6) {
-      if (!ok()) return;
+      if (!ok()) return; quiet(0.35);
       const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(140, ac.currentTime); o.frequency.exponentialRampToValueAtTime(50, ac.currentTime + 0.15);
       g.gain.setValueAtTime(v * 0.6, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.25); o.connect(g).connect(master); o.start(); o.stop(ac.currentTime + 0.3);
     },
     pop() {   // 石头滑出来：小小的“咔哒——叮”
-      if (!ok()) return;
+      if (!ok()) return; quiet(0.8);
       const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle';
       o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(1300, t + 0.08);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
       o.connect(g).connect(master); o.start(t); o.stop(t + 0.3);
     },
     chime() {
-      if (!ok()) return;
+      if (!ok()) return; quiet(0.8);
       [660, 990].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.12; o.type = 'triangle'; o.frequency.value = f;
         g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6); o.connect(g).connect(master); o.start(t); o.stop(t + 0.7); });
     },
@@ -688,7 +698,7 @@ renderer.setAnimationLoop(() => {
     if (stunT > 0) { stunT -= dt; if (stunT <= 0) { hunger = Math.min(CONFIG.hungerMax, hunger + stunGain); walkT = 0; } }
     if (closeT > 0) closeT -= dt;
     huBar();
-    if (hunger <= 0 && t > hungryHint) { toast("You're getting sleepy. Eat a leaf! (W or open your mouth)", 2500); hungryHint = t + 12; }
+    if (hunger <= 0 && t > hungryHint) { GUIDE.teach('mouth'); toast("You're getting sleepy. Eat a leaf! (W or open your mouth)", 2500); hungryHint = t + 12; }
   }
   if (hang && c.flying) { hang = false; modeText(); }
   if (hang && hp < CONFIG.hp) { hp = Math.min(CONFIG.hp, hp + CONFIG.hangHeal * dt); hpBar(); }
@@ -722,8 +732,10 @@ renderer.setAnimationLoop(() => {
     if (b.opened) continue;
     const d = Math.hypot(b.g.position.x - player.x, b.g.position.z - player.z);
     if (onGround && RHINO && c.charging && d < CONFIG.bumpDist) openBox(b, true);
-    const col = echoT > 0 && b.stone ? 0xffe066 : 0xffffff;   // 蝙蝠回声：有石头的箱子发黄
-    b.closed.material.color.set(col);
+    // 12/9 17:15 Eunice 定：蝙蝠拍手后，只有【空箱子】闪白光约 1 秒（从黑暗里浮出来），房间本身不变亮
+    const flash = BAT && echoT > CONFIG.echoTime - 1.0 && !b.stone;
+    if (b.closed.material.fog === flash) { b.closed.material.fog = !flash; b.closed.material.needsUpdate = true; }
+    b.closed.material.color.set(0xffffff);
   }
   // 石头：走近了才从行李后面滑出来
   for (const s of stones) {
@@ -735,7 +747,7 @@ renderer.setAnimationLoop(() => {
 
   // 黑暗：蝙蝠回声时一下子看得很远，然后慢慢暗回去
   if (echoT > 0) echoT -= dt; if (echoCD > 0) echoCD -= dt;
-  const e = BAT && echoT > 0 ? Math.min(1, echoT / (CONFIG.echoTime * 0.6)) : 0;
+  const e = 0;   // 12/9：回声不再让整个房间变亮（以前 = BAT && echoT > 0 ? ... : 0）
   scene.fog.near = CONFIG.fog[0] + (CONFIG.echoFar * 0.5 - CONFIG.fog[0]) * e;
   scene.fog.far = CONFIG.fog[1] + (CONFIG.echoFar - CONFIG.fog[1]) * e;
   updateGlints(dt); updateGhosts(dt, t);

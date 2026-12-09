@@ -95,6 +95,23 @@ body.test #tools{display:flex}
 #s1,#s2{cursor:pointer}
 #pickOne{position:absolute;left:120px;top:690px;width:250px;transform:rotate(-7deg) skewY(4deg);transform-origin:0 50%;opacity:.88;pointer-events:none}
 #sub2{position:fixed;left:50%;bottom:calc(9vh - 1.6em);transform:translateX(-50%);z-index:60;pointer-events:none;font:500 clamp(18px,1.9vw,26px)/1.3 'Cormorant Garamond',Georgia,serif;color:#fff;opacity:0;text-shadow:0 1px 3px #000;transition:opacity .8s}
+
+
+/* 12/9：撕贴纸引导 —— 右下角思考云朵（小圆点从左往右 + 大云朵，一个形状一个阴影） */
+@font-face{font-family:'Jost';src:url(assets/fonts/Jost.ttf) format('truetype');font-weight:100 900}
+#think{position:fixed;right:3vw;bottom:5vh;z-index:70;width:min(460px,40vw);opacity:0;transform:translateY(10px);transition:opacity .8s,transform .8s;pointer-events:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.4))}
+#think.on{opacity:1;transform:none}
+#think svg{display:block;width:100%}
+#think .txt{position:absolute;left:8%;right:8%;top:8%;bottom:26%;display:flex;align-items:center;justify-content:center;text-align:center;color:#242040;font:500 clamp(16px,1.6vw,24px)/1.3 'Jost',system-ui,sans-serif}
+#banner{font-family:'Jost',system-ui,sans-serif!important;font-weight:500!important}
+#pickOne{display:none!important}
+#steps.lit{z-index:9}#steps.lit svg.on{opacity:1}
+#benchClip{position:absolute;left:858px;top:838px;width:140px;transform:rotate(-4deg);z-index:6;cursor:pointer;animation:clipBlink 1.3s steps(1) infinite}
+@keyframes clipBlink{0%{filter:drop-shadow(0 0 14px rgba(255,220,130,.95)) drop-shadow(0 0 4px rgba(255,220,130,.9))}50%{filter:drop-shadow(0 0 3px rgba(255,220,130,.35))}}
+#clipBig{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(10,7,5,.82);cursor:pointer}
+#clipTape{position:absolute;left:893px;top:826px;width:72px;height:24px;background:rgba(232,220,184,.92);transform:rotate(-5deg);z-index:7;pointer-events:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+#benchClip.seen{animation:none;filter:none}
+#clipBig.on{display:flex}#clipBig img{max-width:80vw;max-height:86vh;box-shadow:0 18px 50px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -134,7 +151,7 @@ body.test #tools{display:flex}
 
   <section class="scene" id="s3">
     <img class="bg" id="bg3" src="assets/opening/underpass.webp" alt="The bridge underpass">
-    <img id="pickOne" src="assets/opening/pick-one.png" alt="pick one">   <!-- 12/8：小孩用蜡笔在墙上写的 pick one（不要箭头） -->
+    <div id="clipTape"></div><img id="benchClip" src="assets/props-1208/clipping-wooden-platforms.png" alt="old newspaper clipping on the bench">   <!-- 12/8：小孩用蜡笔在墙上写的 pick one（不要箭头） -->
     <div id="stickers"></div>
     <canvas class="rain" id="rain3" width="1920" height="1080"></canvas>
     <div id="hits"></div>
@@ -147,6 +164,17 @@ body.test #tools{display:flex}
   <div id="end" style="display:none!important"><button id="endBtn"></button></div>
 </div>
 
+<script>
+/* 12/9 17:00 Eunice 调好的数值已写入。开场调节面板的数值（毫秒）。按 P 打开面板调；调好点「复制数值」发给 Claude 写死在这里 */
+window.OT_DEFAULT={
+ s1_click:7250,s3_peel:9000,s1_postmark:900,s1_line1:2500,s1_line2:4500,s1_ticketOut:250,s1_ticketFront:1500,s1_line3:2900,s1_line4:4600,s1_hold4:1600,s1_continue:5550,
+ s2_left:500,s2_bar:2050,s2_right:4550,s2_announce:5350,s2_line1:2050,s2_line2:3300,s2_steps:5850,s2_stepMs:560,s2_exit:500,
+ s3_hello:900,s3_echoGap:450,s3_echoEnd:1800,s3_tease1:1200,s3_teaseEvery:3400,s3_bubbleAfterClip:600,
+ s3_handDown:300,s3_paws:1000,s3_banner:1400,s3_btns:2200,
+ b_width:457,b_vw:23,b_right:40,b_bottom:25,b_font:26
+};
+window.OT=Object.assign({},OT_DEFAULT);(()=>{try{const d=JSON.parse(localStorage.getItem('troll-opening-tune')||'{}');for(const k in d)if(k in OT_DEFAULT)OT[k]=+d[k]}catch(e){}})();
+</script>
 <script src="js/flow.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/memory.js"></script>
@@ -155,7 +183,8 @@ body.test #tools{display:flex}
 const $=id=>document.getElementById(id);
 const stage=$('stage');
 let SCALE=1;
-function fit(){SCALE=Math.min(innerWidth/1920,innerHeight/1080);const ox=(innerWidth-1920*SCALE)/2,oy=(innerHeight-1080*SCALE)/2;stage.style.transform=`translate(${ox}px,${oy}px) scale(${SCALE})`;}
+function fit(){const H=innerHeight*(document.body.classList.contains('otp-on')?.52:1);   /* 12/9：调节面板打开时，游戏缩到上半屏 */
+  SCALE=Math.min(innerWidth/1920,H/1080);const ox=(innerWidth-1920*SCALE)/2,oy=(H-1080*SCALE)/2;stage.style.transform=`translate(${ox}px,${oy}px) scale(${SCALE})`;}
 addEventListener('resize',fit);fit();
 
 /* ---------- sound (synthesised placeholders) ---------- */
@@ -196,7 +225,8 @@ makeRain($('rain2'),.22);makeRain($('rain3'),.16);
 /* ---------- scenes ---------- */
 let timers=[];
 const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
-function go(n){timers.forEach(clearTimeout);timers=[];
+let RUN=0;
+function go(n){timers.forEach(clearTimeout);timers=[];RUN++;MEMORY.stop();{const e=$('sub2');if(e){e.style.opacity=0;e.textContent='';}}
   document.querySelectorAll('.scene').forEach(s=>s.classList.toggle('on',s.id==='s'+n));
   document.querySelectorAll('.hint').forEach(h=>h.classList.remove('show'));
   ({1:enter1,2:enter2,3:enter3})[n]();}
@@ -215,36 +245,38 @@ function drawPostmark(){
   c.globalAlpha=.8;c.font='bold 18px "Courier New",monospace';c.fillText('Post Office',116,160);c.globalAlpha=1;c.filter='none';
 }
 let s1step=0;
-function enter1(){s1step=0;drawPostmark();const env=$('envWrap'),tk=$('ticket');
+function enter1(){s1step=0;try{sessionStorage.removeItem('troll-learned');sessionStorage.removeItem('troll-cam');localStorage.removeItem('troll-cam');}catch(e){}drawPostmark();const env=$('envWrap'),tk=$('ticket');
   env.className='';tk.className='';void env.offsetWidth;env.classList.add('in');$('h1').textContent='Click the envelope';
-  later(()=>MEMORY.say("A letter for me? There's no address…"),1400);}
+  later(()=>{const p=$('postmark');if(p&&p.animate)p.animate([{transform:'scale(1)',filter:'none'},{transform:'scale(1.15)',filter:'drop-shadow(0 0 8px rgba(255,235,170,.9))'},{transform:'scale(1)',filter:'none'}],{duration:1200});},OT.s1_postmark);   // 12/9 晚：先亮一下日期
+  later(()=>MEMORY.say("A letter for me? There's no address…",{hold:3000}),OT.s1_line1);}   /* 12/9 17:33 Eunice：合成一行 */   /* 12/9：每句话的时间都从这一段开始算，互不影响 */
 $('s1').addEventListener('click',()=>{const env=$('envWrap'),tk=$('ticket'),h=$('h1');
   if(s1step===0){s1step=1;h.classList.remove('show');blip('paper');env.classList.remove('in');env.classList.add('down');
-    later(()=>tk.classList.add('out'),250);
-    later(()=>{tk.classList.add('front');env.classList.add('gone');MEMORY.say('A child ticket… from 2009?',{hold:2600});},1500);
-    later(()=>{h.textContent='Click to continue';h.classList.add('show');s1step=2;},2800);
+    later(()=>tk.classList.add('out'),OT.s1_ticketOut);
+    later(()=>{tk.classList.add('front');env.classList.add('gone');   /* 12/9 晚：车票停稳了再说 */},OT.s1_ticketFront);
+    later(()=>MEMORY.say('A child ticket… from 2009?',{hold:OT.s1_hold4}),OT.s1_line3);   /* 12/9 17:33：合成一行 */
+    later(()=>{h.textContent='Click to continue';h.classList.add('show');s1step=2;},OT.s1_continue);
   }else if(s1step===2){s1step=3;go(2);}});
 
 /* 2 — doors closed, doors open, a few footsteps to the middle, then the exit scroll opens up big */
 // footsteps from the open train door to the middle; the last one lands right under the street scroll
 const STEP_PATH=[[1470,1035],[1395,1022],[1318,1008],[1240,995],[1162,982],[1085,968],[1015,955],[960,945]];
-const STEP_MS=780;
+
 function shoe(x,y,left,k,ang){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 44 96');
   svg.innerHTML='<path d="M22 4c10 0 16 10 16 24s-5 22-6 30c-1 6-4 9-10 9s-9-3-10-9C11 50 6 42 6 28S12 4 22 4z" fill="#1d1d1d"/><ellipse cx="22" cy="82" rx="10" ry="11" fill="#1d1d1d"/>';
   const side=left?-1:1, off=14, r=ang*Math.PI/180;
   svg.style.left=(x-29+side*off*Math.cos(r))+'px';svg.style.top=(y-63+side*off*Math.sin(r))+'px';
   svg.style.transform=`rotate(${ang}deg) scale(${k})${left?' scaleX(-1)':''}`;return svg;}
 function enter2(){['pLeft','pBar','pRight','pMid','dim2'].forEach(id=>$(id).classList.remove('show'));$('steps').innerHTML='';$('steps').classList.remove('lit');
-  later(()=>{$('pLeft').classList.add('show');blip('paper');},500);
-  later(()=>$('pBar').classList.add('show'),1700);
-  later(()=>{$('pRight').classList.add('show');blip('door');},2550);
-  later(announce,3000);
-  later(()=>MEMORY.say('Next stop: Berrylands.'),900);
+  later(()=>{$('pLeft').classList.add('show');blip('paper');},OT.s2_left);
+  later(()=>$('pBar').classList.add('show'),OT.s2_bar);
+  later(()=>{$('pRight').classList.add('show');blip('door');},OT.s2_right);
+  later(announce,OT.s2_announce);
+  later(()=>MEMORY.say('Next stop: Berrylands.'),OT.s2_line1);   /* 12/9 17:33：合成一行 */
   STEP_PATH.forEach(([x,y],i)=>later(()=>{
     const [nx,ny]=STEP_PATH[Math.min(i+1,STEP_PATH.length-1)],[px,py]=STEP_PATH[Math.max(i-1,0)];
     const ang=Math.atan2(nx-px,-(ny-py))*180/Math.PI;           // toe points the way you walk
-    const el=shoe(x,y,i%2===0,.8-i*.03,ang);$('steps').append(el);requestAnimationFrame(()=>el.classList.add('on'));blip('step');},4800+i*STEP_MS));
-  const t=4800+STEP_PATH.length*STEP_MS+500;
+    const el=shoe(x,y,i%2===0,.8-i*.03,ang);$('steps').append(el);requestAnimationFrame(()=>el.classList.add('on'));blip('step');},OT.s2_steps+i*OT.s2_stepMs));
+  const t=OT.s2_steps+STEP_PATH.length*OT.s2_stepMs+OT.s2_exit;
   later(()=>{$('dim2').classList.add('show');$('steps').classList.add('lit');$('pMid').classList.add('show');blip('paper');},t);
   later(()=>$('h2').classList.add('show'),t+1500);}
 $('s2').addEventListener('click',()=>{if($('pMid').classList.contains('show'))go(3);});
@@ -260,20 +292,21 @@ const STICKERS=[
 const MASKS={"bat":{"c":48,"r":30,"m":"000000000001111000000000000001111100000000000000000000001111111111111111111111111110000000000000000000001111111111111111111111111111000000000000000000001111111111111111111111111111000000000000000000001111111111111111111111111111000000000000000000001111111111111111111111111111000000000000000000000111111111111111111111111111000000000000000000000011111111111111111111111110000000000000000000000001111111111111111111111110000000000000000000000001111111111111111111111100000000000000000000000000111111111111111111111000000000000000000000111000111111111111111111100000000000000000000001111110111111111111111111100000000000000000000001111111111111111111111111000000001100000000000011111111111111111111111111111111111110000000000111111111111111111111111111111111111111000000000111111111111111111111111111111111111111100000001111111111111111111111111111111111111111110000001111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111100011111111111111111111111111111111111111111111110011111111111111011111111111111111111111111111110011111111111110011111111111110111111111111111110111111111000000001111111111100000000111111111111111000000000000001111111111100000000000000000000000000000000000001111111111100000000000000000000000000000000000001111111111100000000000000000000000000000000000001111111111100000000000000000000000000000000000001111101111000000000000000000000000000000000000000110000000000000000000000000000"},"owl":{"c":48,"r":70,"m":"000000000000000000001111000000000000000000000000000000000000000000111111100000000000000000000000000000000000000001111111100000000000000000110000000000000000000001111111110111111000000011111000000000000000000011111111111111111111000111111100000000000000000011111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111110000000000000000111111111111111111111111111111100000000000000000111111111111111111111111111111100000000000000000111111111111111111111111111111000000000000000001111111111111111111111111111111000000000000000001111111111111111111111111111111000000000000000001111111111111111111111111111111000000000000000011111111111111111111111111111111000000000000000011111111111111111111111111111111000000000000000111111111111111111111111111111111100000000000011111111111111111111111111111111111100000000000111111111111111111111111111111111111000000000001111111111111111111111111111111111111000000000011111111111111111111111111111111111111000000000011111111111111111111111111111111111111100000000111111111111111111111111111111111111111100000011111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111100011111111111111111111111111111111111111111111100111111111111111111111111111111111111111111111100111111111111111111111111111111111111111111111110111111111111111111111111111111111111111111111110111111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110001111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111100000000000111111111111111111111111111111111111100000000000111111111111111111111111111111111111000000000000011111111111111111111111111111111111000000000000001111111111111111111111111111111111000000000000000111111111111111111111111111111110000000000000000011111111111111111111111111111100000000000000000001111111111111111111111111111100000000000000000001111111111111111111111111111000000000000000000000111111111111111111111111110000000000000000000000011111111111111111111111110000000000000000000000011111111111111111111111111000000000000000000000001111111111111111111111111100000000000000000000000111111111111111111111111110000000000000000000000111111111111111111111111111000000000000000000000011111111111111111111111111110000000000000000000001111111111111111111111111111000000000000000000000111111111111111111111111111100000000000000000000011111111111111111111111111110000000000000000000001111111111111111111111111111000000000000000000000111111111111111111111111111000000000000000000000011111111111111111111111111000000000000000000000001111111111111111111111111000000000000000000000000111111111111111111111110000000000000000000000000011111111111111111111100000000000000000000000000001111111111111111110000000000000000000000000000000011111111111111000000000000000000000000000000000001111111000000000000"},"koala":{"c":48,"r":45,"m":"000000000000000000000000000000000011111000000000000000000000000000000000000000000111111100000000000000000000000000000001111111111111111111000000000000000000000000001111111111111111111111100000000000000001111111111111111111111111111111110000000000000111111111111111111111111111111111111000000000001111111111111111111111111111111111111100000000011111111111111111111111111111111111111100000000111111111111111111111111111111111111111110000000111111111111111111111111111111111111111111000001111111111111111111111111111111111111111111000001111111111111111111111111111111111111111111000001111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111000011111111111111111111111111111111111111111111000011111111111111111111111111111111111111111110000011111111111111111111111111111111111111111100000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000001111111111111111111111111111111111111110000000011111111111111111111111111111111111111110000000111111111111111111111111111111111111111100000001111111111111111111111111111111111111111100000001111111111111111111111111111111111111111100000011111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000111111111111111111111111111111111111111111110000011111111111111111111111111111111111111111100000001111111111111111111111111111111111111111100000000111111111111111111111111111111111111111000000000001111111111111111111111111111111111110000000000000001111111111111111111111111111111110000000000000000000001111111111111111111111111100000000000000000000000001111111111111111111111000000000000000000000000000011111111111111111000000000000000000000000000000000111111110000000000000000000"},"rhino":{"c":48,"r":59,"m":"000000000000000000000000000000000000011100000000000000000111110000001111111110000001111111000000000000001111111101111111111111110011111111100000000000011111111111111111111111111111111111100000000000011111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111110000000000111111111111111111111111111111111111100000000000011111111111111111111111111111111111100000000000011111111111111111111111111111111111000000000000011111111111111111111111111111111110000000000000111111111111111111111111111111111111000000000001111111111111111111111111111111111111100000000001111111111111111111111111111111111111100000000011111111111111111111111111111111111111110000000011111111111111111111111111111111111111111000000111111111111111111111111111111111111111111000000111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110011111111111111111111111111111111111111111111110001111111111111111111111111111111111111111111100001111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111100000111111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000011111111111111111111111111111111111111111000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111110000000001111111111111111111111111111111111111100000000001111111111111111111111111111111111111100000000001111111111111111111111111111111111111000000000000111111111111111111111111111111111110000000000000011111111111111111111111111111111000000000000000000111111111111100000011111111100000000000000000000011111111111000000000000000000000000000000000000000001111000000000000000000000000000000"}};
 const PEEL_DONE=.5;
 let chosen=null,TEASE=[];
-setInterval(()=>{if(!chosen&&document.getElementById('s3').classList.contains('on'))TEASE.forEach(f=>f());},3400);   // 12/8：贴纸隔一阵一起翘一下角
+(function tz(){if(!chosen&&document.getElementById('s3').classList.contains('on'))TEASE.forEach(f=>f());setTimeout(tz,OT.s3_teaseEvery);})();   // 12/8：贴纸隔一阵一起翘一下角
 const bg=$('bg3');
 
-function enter3(){chosen=null;TEASE=[];later(()=>TEASE.forEach(f=>f()),1200);   // 一进桥洞就先翘一次
+function enter3(){chosen=null;TEASE=[];later(()=>TEASE.forEach(f=>f()),OT.s3_tease1);   // 一进桥洞就先翘一次
   $('stickers').innerHTML='';$('hits').innerHTML='';
   $('hand').classList.remove('down');
   $('paws').classList.remove('up');$('banner').classList.remove('show');$('btns').classList.remove('show');
   const start=()=>STICKERS.forEach(makeSticker);
   bg.complete?start():bg.onload=start;
-  later(async()=>{await MEMORY.say('Hello?',{keep:true});const e=$('sub2');blip('echo');
+  later(async()=>{const my=RUN;await MEMORY.say('Hello?',{keep:true});if(my!==RUN)return;const e=$('sub2');blip('echo');
     // 12/8：回声重复几遍，一遍比一遍淡、一遍比一遍轻
     // 12/8：最后一遍回声变成 …peel one…，像桥洞在回答你
-    for(const [txt,op,vol] of [['…hello…',.55,.5],['…hello…',.38,.32],['…hello…',.26,.22],['…peel one…',.3,.2]]){e.style.opacity=op;await VOICE.say(e,txt,{echo:true,vol,pitch:.92});await new Promise(r=>setTimeout(r,450));}
-    await new Promise(r=>setTimeout(r,1800));e.style.opacity=0;document.getElementById('sub').style.opacity=0;},900);}
+    for(const [txt,op,vol] of [['…hello…',.55,.5],['…hello…',.38,.32],['…hello…',.26,.22],['…peel one…',.3,.2]]){if(my!==RUN)return;e.style.opacity=op;await VOICE.say(e,txt,{echo:true,vol,pitch:.92});await new Promise(r=>setTimeout(r,OT.s3_echoGap));}
+    await new Promise(r=>setTimeout(r,OT.s3_echoEnd));if(my!==RUN)return;e.style.opacity=0;document.getElementById('sub').style.opacity=0;},OT.s3_hello);}
+setInterval(()=>{window.__chosen=!!chosen;if(window.__bubPreview)return;if(chosen||!document.getElementById('s3').classList.contains('on'))$('think').classList.remove('on');},300);
 
 function wallMatrix(S){const r=Math.PI/180,a=S.ax*r,b=S.ay*r;
   return new DOMMatrix([S.sx*Math.cos(a),S.sx*Math.sin(a),Math.sin(b),Math.cos(b),0,0]);}
@@ -361,11 +394,12 @@ function makeSticker(S){
 
 function becomeAnimal(S){
   $('h3').classList.remove('show');
-  later(()=>$('hand').classList.add('down'),300);
-  later(()=>{blip('chime');$('paws').src=FLOW.ANIMALS[S.id].paws;$('paws').classList.add('up');},1000);
-  later(()=>{$('banner').innerHTML=`The underpass turns you into ${/^[aeiou]/i.test(S.name)?'an':'a'} ${S.name.toLowerCase()}.`;$('banner').classList.add('show');},1400);
-  later(()=>$('btns').classList.add('show'),2200);
+  later(()=>$('hand').classList.add('down'),OT.s3_handDown);
+  later(()=>{blip('chime');$('paws').src=FLOW.ANIMALS[S.id].paws;$('paws').classList.add('up');},OT.s3_paws);
+  later(()=>{$('banner').innerHTML=`The underpass turns you into ${/^[aeiou]/i.test(S.name)?'an':'a'} ${S.name.toLowerCase()}.`;$('banner').classList.add('show');},OT.s3_banner);
+  later(()=>$('btns').classList.add('show'),OT.s3_btns);
 }
+window.__peel=id=>{if(chosen)return;const S=STICKERS.find(x=>x.id===id)||STICKERS[2];chosen=S;becomeAnimal(S);};   // 12/9：调节面板试播用（假装撕下贴纸）
 $('again').onclick=()=>go(3);
 $('enter').onclick=()=>{const id=chosen.id;document.body.style.transition='opacity .8s';document.body.style.opacity=0;setTimeout(()=>FLOW.start(id),800);};
 $('endBtn').onclick=()=>{location.hash='';$('end').style.display='none';go(1);};
@@ -373,8 +407,19 @@ $('endBtn').onclick=()=>{location.hash='';$('end').style.display='none';go(1);};
 addEventListener('pointerdown',()=>ac(),{once:true});
 if(/test/.test(location.search))document.body.classList.add('test');
 {const e=document.createElement('div');e.id='sub2';document.body.appendChild(e);}
+window.__go=go;
 go(1);
 }
 </script>
+<div id="think"><svg viewBox="0 0 460 260" aria-hidden="true"><path d="M70 40C120 8 330 6 395 34c52 22 60 92 30 130-34 42-130 48-195 46-12 0-22 10-26 30-6-20-14-30-28-32-70-6-130-18-150-62C10 110 22 70 70 40z" fill="#a9a6d6"/></svg><div class="txt">Is that a sticker?<br>Can I peel it off?</div></div>
+<div id="clipBig"><img src="assets/props-1208/clipping-wooden-platforms.png" alt=""></div>
+<script>
+// 12/9：椅背上的旧剪报：点一下放大，再点一下关掉
+(function(){const c=document.getElementById('benchClip'),b=document.getElementById('clipBig');if(!c)return;
+ const stop=e=>e.stopPropagation();['mousedown','pointerdown','touchstart'].forEach(ev=>{c.addEventListener(ev,stop);b.addEventListener(ev,stop);});
+ c.addEventListener('click',e=>{e.stopPropagation();b.classList.add('on');c.classList.add('seen');});
+ b.addEventListener('click',e=>{e.stopPropagation();b.classList.remove('on');setTimeout(()=>{const t=document.getElementById('think');if(t&&!window.__chosen)t.classList.add('on');},OT.s3_bubbleAfterClip);});   /* 12/9 晚：看过剪报才冒出气泡 */})();
+</script>
+<script src="js/opening-tune.js"></script>
 </body>
 </html>

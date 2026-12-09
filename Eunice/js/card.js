@@ -58,9 +58,9 @@
   const icon = i => i[0] === '@' ? ROOT + 'assets/' + i.slice(1) + (i.includes('leaf') ? '.webp' : '.png') : H + i + '.png';
   function html({ room, animal }) {
     const tip = (TIPS[room] || {})[animal] || (TIPS[room] || {})._ || '';
-    const rows = room === 'artefact' ? [] : [...(ROWS[animal] || []), ...(ROOM_ROWS[room] || [])];
+    const rows = [];   // 12/9：动作改成需要的时候再弹大提示（guide.js）
     return `<div class="hc-title">${NAMES[room] || ''}</div>
-      <p class="hc-tip">Find 5 stones to open the door. ${tip}</p>
+      <p class="hc-tip">Find 5 stones to open the door.</p>
       <div class="hc-rows">${rows.map(([ims, txt, key]) => `<div class="hc-row"><div class="hc-ic">${ims.map(i => `<img src="${icon(i)}" alt="">`).join('')}</div><b>${txt}</b><small>${key}</small></div>`).join('')}</div>
       <div class="hc-keys">↑ ↓ walk · ← → turn · drag to look · click to open / pick up</div>
       ${room === 'artefact' ? '' : '<div class="hc-faint">If you faint, the room starts again.</div>'}`;
@@ -85,13 +85,17 @@
     let camOn = false;
     const open = () => { wrap.classList.add('on'); if (window.MEMORY) MEMORY.active = true; };
     const close = () => { wrap.classList.remove('on'); if (window.MEMORY) MEMORY.active = false; };
-    wrap.querySelector('[data-k=cam]').onclick = () => { if (!camOn && camBtn) { camOn = true; camBtn.click(); } close(); };
-    wrap.querySelector('[data-k=key]').onclick = close;
+    const remember = v => { try { sessionStorage.setItem('troll-cam', v); localStorage.setItem('troll-cam', v + '|' + Date.now()); } catch (e) {} };
+    wrap.querySelector('[data-k=cam]').onclick = () => { remember('cam'); if (!camOn && camBtn) { camOn = true; camBtn.click(); } close(); };
+    wrap.querySelector('[data-k=key]').onclick = () => { remember('key'); close(); };
     q.onclick = open;
     const icon = document.getElementById('icon');   // 尔多隆的房间左上角本来就有可以点的头像 / ?：用它打开卡片，不另外放 ?
     if (icon && getComputedStyle(icon).pointerEvents !== 'none') { q.style.display = 'none'; icon.addEventListener('mousedown', e => { e.stopPropagation(); open(); }); }
     if (camBtn) camBtn.style.display = 'none';
-    open();
+    // 12/9：摄像头只在第一关问一次，之后的房间记住选择
+    let saved = null; try { saved = sessionStorage.getItem('troll-cam'); if (!saved) { const [v, t] = (localStorage.getItem('troll-cam') || '').split('|'); if (v && Date.now() - +t < 4 * 3600e3) saved = v; } } catch (e) {}
+    if (saved === 'cam' && camBtn) { camOn = true; setTimeout(() => camBtn.click(), 300); }
+    if (!saved) open();
     window.CARD.open = open; window.CARD.close = close;
   }
   window.CARD = { html, mount, title, NAMES };

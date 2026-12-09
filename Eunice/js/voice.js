@@ -54,6 +54,8 @@
     return out;
   }
   // el: 字幕元素；文字一个一个打出来，每个字母响一下
+  let PEND = [];   // 12/9：开场面板「重播」时要能把正在打的字停掉
+  function stop(){ PEND.forEach(clearTimeout); PEND = []; }
   function say(el, text, opt={}){
     return new Promise(res=>{
       let a = null; try { a = ac(); } catch(e) {}
@@ -62,7 +64,7 @@
       const dest = ready ? (opt.echo ? echoBus(opt) : a.destination) : null;
       const n = text.length, q = /\?\s*…?$/.test(text); let ws = 0;
       el.textContent = '';
-      [...text].forEach((ch,i)=>setTimeout(()=>{
+      [...text].forEach((ch,i)=>PEND.push(setTimeout(()=>{
         el.textContent += ch;
         if(i === n-1) res();
         if(!ready) return;
@@ -76,11 +78,11 @@
         const p = i/n; let r = R*(1+ws+(Math.random()-.5)*.08*lilt);
         if(p > .75) r *= q ? 1+(p-.75)*1.2*lilt : 1-(p-.75)*.5*lilt;           // 问句上扬、陈述句下降
         blip(c, a.currentTime, r, vol, dest);
-      }, i*sp));
+      }, i*sp)));
       if(!n) res();
     });
   }
   load();
   ['pointerdown','keydown'].forEach(ev=>addEventListener(ev, ()=>{ try{ ac(); }catch(e){} }, {once:true, capture:true}));
-  window.VOICE = { say, CFG, load };
+  window.VOICE = { say, stop, CFG, load };
 })();

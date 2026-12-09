@@ -499,6 +499,7 @@ addEventListener('pointerdown',startAudio);addEventListener('keydown',startAudio
 #close.on{opacity:1;pointer-events:auto;cursor:default}
 #close>*{position:absolute;opacity:0;transition:opacity 1.2s}
 #close .on{opacity:1}
+#cPan{inset:0;overflow:hidden;transition:opacity 1.5s}#cPan img{position:absolute;left:0;top:0;height:100vh;width:auto;filter:sepia(.25) brightness(.92)}
 #cAnim{inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 #cFlash{inset:0;background:#fff;transition:opacity .9s}
 #cBoard{left:50%;top:50%;transform:translate(-50%,-50%);padding:28px 44px;background:#080806;border:3px solid #222;border-radius:6px;box-shadow:inset 0 0 30px #000;
@@ -518,6 +519,7 @@ addEventListener('pointerdown',startAudio);addEventListener('keydown',startAudio
   <video id="cAnim" src="opening-anim.mp4" muted playsinline preload="auto"></video>
   <div id="cFlash"></div>
   <div id="cBoard">This train terminates here.</div>
+  <div id="cPan"><img src="../assets/props-1209/panorama.jpg" alt="Berrylands, panorama"></div>
   <div id="cTicket"><img src="../assets/opening/ticket.webp" alt="Advance Single, 1 Child, 2009"><div id="cChair"></div></div>
   <div id="cName">Artefact Picture Framers, Berrylands<small>2009 – <span id="cYear"></span></small></div>
 </div>
@@ -537,6 +539,8 @@ function closing(){
     on('cBoard');$('cBoard').classList.add('shake');await wait(3500);
     $('cBoard').classList.remove('shake');await wait(2500);
     on('cBoard',false);await wait(1800);
+    { const pi=$('cPan').querySelector('img'); pi.style.transition='none'; pi.style.transform='translateX(0)'; on('cPan'); await wait(1600);   // 12/9：最后再看一眼这条街
+      pi.style.transition='transform 10s ease-in-out'; pi.style.transform=`translateX(${-(pi.offsetWidth-innerWidth)}px)`; await wait(10500); on('cPan',false); await wait(1600); }
     on('cTicket');await wait(2200);on('cChair');await wait(2600);
     on('cName');await wait(7000);
     for(let k=10;k>=0;k--){a.volume=k/10;await wait(120)}

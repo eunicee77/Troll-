@@ -61,20 +61,22 @@
 <div id="coach"><img id="coachImg" alt=""><div><span id="coachTxt"></span><small id="coachKey"></small></div></div>
 <div id="reveal"><img id="revealImg" alt=""><span id="revealTxt"></span></div>
 <div id="black">You blacked out. Try this room again.</div>
-<div id="letter"><img src="assets/room3-upside/note.png" alt="note"><p>Click to close</p></div>
+<div id="letter"><img src="assets/room3-upside/letter.png" alt="letter"><p>Click to close</p></div>
 
 <script src="js/flow.js"></script>
 <script src="js/tracking.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/memory.js"></script>
 <script src="js/card.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/props.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const ROOM = FLOW.here('bat', 'bat'), ANIMAL = ROOM.animal, INFO = ROOM.info;
 MEMORY.setup(ROOM);   // 12/8：这个房间有几块特殊石头（3 / 2）
 // per animal in this room: blood-rush damage per second (starts after 20 s), bomb damage, ink seconds
-const RUSH = {rhino: 0.15, koala: 0.25, owl: 0.5, bat: 0}, BOMB = {rhino: 5, koala: 10, owl: 10, bat: 10}, INK = {rhino: 3, koala: 5, owl: 5, bat: 5};
+const RUSH = {rhino: 0.05, koala: 0.08, owl: 0.15, bat: 0}   /* 12/9 晚：压迫感再小一点 */, BOMB = {rhino: 3, koala: 6, owl: 6, bat: 6}   /* 12/9：掉血全部减半 */, INK = {rhino: 3, koala: 5, owl: 5, bat: 5};
 const CONFIG = {
   width: 8,            // 桥洞宽（12/5 缩回原来的大小，玩得快一点）
   ceil: 3.4,           // 头顶路面的高度
@@ -86,7 +88,7 @@ const CONFIG = {
   flyUp: 1.15,         // each flying level lifts the eyes this much (3 heights: ground, low, high)
   turnSpeed: 1.6,
   inkSeconds: INK[ANIMAL],
-  rushDelay: 35,       // seconds before blood rush starts to hurt (12/5: easier, so the room can be finished quickly)
+  rushDelay: 50,       // seconds before blood rush starts to hurt (12/5: easier, so the room can be finished quickly)
   leafCalm: 20,        // koala: a leaf stops the blood rush for this long
   doorColor: 0x1c130d, // 草门后面的底色：接近黑色的棕色
   bloodRamp: 45,       // 倒立充血多少秒涨到最满
@@ -100,6 +102,7 @@ const CONFIG = {
   doorLit: 0xffffff,   // 石头集齐后草门的颜色（和上面一样 = 不变亮）
 };
 const W = CONFIG.width, H = CONFIG.ceil, D = CONFIG.archDepth, L = CONFIG.length;
+if (CONFIG.speed) CONFIG.speed *= 1.05; if (CONFIG.flySpeed) CONFIG.flySpeed *= 1.05;   // 12/9 晚：原来的速度再快 5%
 const S = W / 8, SZ = L / 42;   // 桥洞变大后，东西的位置按比例往外、往里放
 
 const renderer = new THREE.WebGLRenderer({antialias: true});
@@ -120,7 +123,7 @@ const load = src => new Promise(res => loader.load('assets/room3-upside/' + src,
 const DIM = CONFIG.dim;   // 整体调暗，像桥洞里的光线
 
 const names = ['wall1.jpg','wall2.jpg','road.jpg','road2.jpg','arch1.jpg','arch2.jpg','door.webp','box_closed.webp','box_open.webp',
-  'stone1.png','stone2.png','stone3.png','bike.png','bike2.png','poster1.png','poster2.png','poster3.png','rack.png','puddle.png','pipe.png','note.png'];
+  'stone1.png','stone2.png','stone3.png','bike.png','bike2.png','poster1.png','poster2.png','poster3.png','rack.png','puddle.png','pipe.png','letter.png'];
 const T = {};
 (await Promise.all(names.map(load))).forEach((t, i) => T[names[i].split('.')[0]] = t);
 const inkImgs = await Promise.all([1,2,3,4].map(i => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = `assets/room3-upside/ink${i}.png`; })));
@@ -296,7 +299,7 @@ for (const x of [-1.9 * S, 2.1 * S]) {                                     // �
 }
 
 // ---------- 墙上撕了一半的海报（贴在墙上，跟着世界倒过来）----------
-for (let i = 0; i < 8; i++) {
+for (let i = 0; i < 0; i++) {   // 12/9：彩色模糊海报换成照片（见下面 PROPS）
   const tex = [T.poster1, T.poster2, T.poster3][i % 3], side = i % 2 ? 1 : -1;
   const w = 0.8 + Math.random() * 0.35, h = w * tex.image.height / tex.image.width;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
@@ -321,8 +324,8 @@ for (const [name, z, face] of [['entrance', zStart, 1], ['exit', zEnd, -1]]) {
 // 两头的草门在集齐石头之前都不出现，只是一片黑
 for (const d of Object.values(doors)) { d.grass.material.opacity = 0; d.base.material.color.set(0x000000); }
 // 集齐石头后，出口门上出现 troll 的信（跟着世界倒过来；点开后是正的）
-const noteW = 1.3, note = new THREE.Mesh(new THREE.PlaneGeometry(noteW, noteW * T.note.image.height / T.note.image.width),
-  basic({map: T.note, transparent: true, fog: false}));
+const noteW = 1.3, note = new THREE.Mesh(new THREE.PlaneGeometry(noteW, noteW * T.letter.image.height / T.letter.image.width),
+  basic({map: T.letter, transparent: true, fog: false}));
 note.position.set(0.2, floorY(0.2) + CONFIG.eye + 0.1, zEnd + 0.08);
 note.rotation.z = Math.PI + 0.05;
 note.visible = false;
@@ -376,8 +379,8 @@ for (const [x, z] of [[0.8 * S, -15 * SZ], [-1.2 * S, -30 * SZ]]) for (let k = 0
 }
 
 // ---------- 箱子（考拉房间那个）和石头 ----------
-const boxSpots = [[-1.6, -7], [1.4, -12], [-0.6, -17], [1.8, -22], [-1.9, -28], [0.9, -33]].map(([x, z]) => [x * S, z * SZ]);
-const bombIdx = new Set([0,1,2,3,4,5].sort(() => Math.random() - .5).slice(0, 4));
+const boxSpots = [[-1.6, -7], [1.4, -12], [-0.6, -17], [1.8, -22], [1.3, -25.5], [-1.9, -28], [0.9, -33], [-1.2, -37.5]]   /* 12/9 晚：8 个箱子，5 个是炸弹 */.map(([x, z]) => [x * S, z * SZ]);
+const bombIdx = new Set([0,1,2,3,4,5,6,7].sort(() => Math.random() - .5).slice(0, 5));
 const BOX_W = 0.85, openW = BOX_W * (T.box_open.image.width / T.box_closed.image.width);
 const boxes = boxSpots.map(([x, z], i) => {
   const closed = sprite(T.box_closed, BOX_W, {color: 0x8a8a8a});
@@ -387,11 +390,11 @@ const boxes = boxSpots.map(([x, z], i) => {
 });
 // 5 块石头：2 块在普通箱子里，3 块在外面；其中 1 块是深色的特殊石头
 const stoneTex = () => Math.random() < .5 ? T.stone1 : T.stone2;
-const SPECIAL = MEMORY.pickSpecial(5);   // 12/8：特殊石头数量由 memory.js 统一分配
+const SPECIAL = MEMORY.pickSpecial(5);   // 12/9 下午：改回 5 块   // 12/8：特殊石头数量由 memory.js 统一分配
 let stoneNo = 0;
 const nextStoneTex = () => SPECIAL.has(stoneNo++) ? T.stone3 : stoneTex();
 for (const b of boxes) if (!b.bomb) b.stoneTex = nextStoneTex();
-const stones = [[2.0 * S, -9.5 * SZ], [-1.2 * S, -24.5 * SZ], [0.3 * S, -36 * SZ]].map(([x, z]) => {
+const stones = [[2.0 * S, -9.5 * SZ], [-1.2 * S, -24.5 * SZ]].map(   /* 12/9 晚：3 块在箱子里 + 2 块在外面 */([x, z]) => {
   const tex = nextStoneTex(), m = sprite(tex, tex === T.stone3 ? 0.36 : 0.45);
   return {m, g: place(m, x, z), taken: false};
 });
@@ -401,7 +404,7 @@ const cDark = new THREE.Color(CONFIG.doorDark), cLit = new THREE.Color(CONFIG.do
 const TOTAL = 5;
 const $ = id => document.getElementById(id);
 function toast(msg, ms = 2200) { const el = $('toast'); el.textContent = msg; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, ms); }
-const HELP_AFTER = 25;
+const HELP_AFTER = 1e9;   // 12/9：找石头提示改由 guide.js 做
 let lostT = 0, spark = null;
 const sparkTex = canvasTex(128, 128, (g, w) => {
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,250,210,1)'); r.addColorStop(0.25, 'rgba(255,240,160,.7)'); r.addColorStop(1, 'rgba(255,230,140,0)');
@@ -422,7 +425,7 @@ function helpFind() {
 }
 function gotStone(tex) {
   lostT = 0; if (spark) spark.visible = false;
-  stonesGot++; $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`;
+  stonesGot++; GUIDE.got(stonesGot, tex.image.src); $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`;
   doorGlow = stonesGot / TOTAL;   // 每找到一块石头，草门就亮一点
   // a card shows exactly which stone you picked up
   MEMORY.stone(tex === T.stone3, tex.image.src);   // 12/8：特殊 → 拼图 + 字幕；普通 → Just a stone.
@@ -444,7 +447,7 @@ function popStone(b) {
 function openLetter() { $('letter').style.display = 'flex'; }
 function closeLetter() {
   $('letter').style.display = 'none';
-  if (!doorOpen) { doorOpen = true; toast('The doors are open. Walk out through either one.'); }
+  if (!doorOpen) { doorOpen = true; toast('The doors are open. Walk out through either one.'); if (window.MEMORY) MEMORY.say("The doors are open. Time to go.", { hold: 3200 }); }   // 12/9 17:45：toast 看不到，改成字幕
 }
 
 // 点击：离得够近才能开箱子 / 捡石头 / 看信
@@ -461,7 +464,7 @@ function tryClick(cx, cy) {
   const b = boxes.find(b => b.closed === hit.object);
   if (b) {
     b.opened = true; b.closed.visible = false; b.open.visible = true;
-    if (b.bomb) { splashInk(); hurt(BOMB[ANIMAL]); } else popStone(b);
+    if (b.bomb) { splashInk(); hurt(BOMB[ANIMAL]); } else if (b.stoneTex) popStone(b);
     return;
   }
   const s = stones.find(s => s.m === hit.object);
@@ -484,7 +487,7 @@ addEventListener('keydown', e => {
   keys[e.key] = true;
   const k = e.key.toLowerCase();
   if ('1234'.includes(k) && k.length === 1) FLOW.swap(ROOM, ['rhino', 'owl', 'bat', 'koala'][+k - 1]);
-  if (k === 'e') splashInk();
+  if (k === 'i') splashInk();   // 测试：I 泼墨（E 现在是动作键）
   if (k === ' ' && CAN_FLY) { /* held Space = rise (see the frame loop) */ }
   else if ((k === 'w' || k === ' ') && !e.repeat) actionW();
   if ((k === 'a' || k === 'd') && ANIMAL === 'bat' && !e.repeat) shakeInk();
@@ -581,7 +584,33 @@ $('camBtn').onclick = async e => {
 
 };
 $('camBtn').addEventListener('mousedown', e => e.stopPropagation());
-CARD.mount({ room: ROOM.room, animal: ANIMAL, camBtn: $('camBtn') });   // 12/8：统一的说明卡片
+CARD.mount({ room: ROOM.room, animal: ANIMAL, camBtn: $('camBtn') });
+GUIDE.init({ animal: ANIMAL, room: 'bat', total: TOTAL, camera, targets: () => [...stones.filter(s => !s.taken).map(s => s.g), ...boxes.filter(b => !b.opened && b.stoneTex).map(b => b.closed.parent)] });
+// 12/9 晚：灯照出来的水波光纹：照在墙和拱顶上，不照路面；灯附近的纹大、越往外越密
+{ const LZ = []; for (let z = zStart - 4; z > zEnd + 3; z -= 7) LZ.push(z);
+  const U = { t: { value: 0 }, lz: { value: LZ.concat(Array(12).fill(1e4)).slice(0, 12) } };
+  const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec3 wp; void main(){ vec4 w = modelMatrix * vec4(position,1.); wp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float t; uniform float lz[12]; varying vec3 wp;
+      float cau(vec2 p){ vec2 i = p; float c = 1.; for (int n = 0; n < 4; n++){ float tt = t * (1. - 3.5 / float(n + 1)); i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x)); c += 1. / length(vec2(p.x / (sin(i.x + tt) / .006), p.y / (cos(i.y + tt) / .006))); }
+        c /= 4.; c = 1.17 - pow(max(c, 0.), 1.4); return clamp(pow(abs(c), 8.), 0., 1.2); }
+      void main(){ float d = 1e4; for (int k = 0; k < 12; k++) d = min(d, abs(wp.z - lz[k]));
+        float k = mix(0.55, 2.4, smoothstep(0., 3.5, d));
+        float c = cau(mod(vec2(wp.z, wp.y + wp.x * 0.6) * k, 6.2832) - 250.);
+        float a = exp(-d * 0.28) * 0.7 + 0.04;
+        gl_FragColor = vec4(vec3(1., .94, .8) * c * a, 1.); }` });
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(fullLen, H), mat); w.position.set(s * (W / 2 - 0.02), H / 2, (zStart + zEnd) / 2); w.rotation.y = -s * Math.PI / 2; w.renderOrder = 1; scene.add(w); }
+  const arch = new THREE.Mesh(new THREE.CylinderGeometry(W / 2 - 0.02, W / 2 - 0.02, fullLen, 48, 1, true, -Math.PI / 2, Math.PI), mat);
+  arch.rotation.x = Math.PI / 2; arch.scale.set(1, 1, (D - 0.02) / (W / 2)); arch.position.set(0, 0, (zStart + zEnd) / 2); arch.renderOrder = 1; scene.add(arch);
+  (function tickC(){ U.t.value = performance.now() / 1000 * 0.35; requestAnimationFrame(tickC); })(); }
+PINS.init(THREE, scene, camera);   // 12/9：墙上的照片（跟着世界倒过来，和原来的海报一样）
+[['bat-1-arch', -1, 0, 1.15], ['bat-2-inside', 1, 0.17, 0.95], ['bat-3-ceiling', -1, 0.34, 0.95], ['bat-6-platform2019', 1, 0.5, 1.25, true], ['bat-4-plate', -1, 0.66, 0.95], ['bat-5-bridge2018', 1, 0.82, 1.05]]
+  .forEach(([n, side, k, w, glow]) => PINS.add({ cap: ({   // 12/9 17:35：走近 / 点开时的说明（Eunice 确认过）
+    'bat-1-arch': 'The underpass by Berrylands station.', 'bat-2-inside': 'Inside the underpass. A path for walking and cycling.',
+    'bat-3-ceiling': 'Look up: the brick arch under the railway.', 'bat-4-plate': 'Every railway bridge has a number. This one is 2/42.',
+    'bat-5-bridge2018': 'The station entrance, right next to the bridge. 2018.', 'bat-6-platform2019': 'Berrylands platform, 2019.' })[n], src: 'props-1209/' + n + '.png', w, x: side * (W / 2 - 0.04), y: 1.25, z: zStart - 3 - k * L, ry: -side * Math.PI / 2, rz: Math.PI, glow }));
+if (ROOM.i === 0) PINS.noteNearStone(() => stones.filter(s => !s.taken).map(s => s.g));
+GUIDE.teach({ bat: 'clap', owl: 'fly', rhino: 'charge' }[ANIMAL]); if (ANIMAL === 'rhino') GUIDE.teach('lean');   // 12/8：统一的说明卡片
 // help panel: collapsed by default (H to show), shown on test pages
 if (!new URLSearchParams(location.search).has('test')) $('help').style.display = 'none';
 // test page (rhino-test.html → bat.html?test): turn the camera on and show the camera numbers right away
@@ -592,7 +621,8 @@ if (new URLSearchParams(location.search).has('test')) {
 function hurt(n) {
   if (dead) return;
   hp = Math.max(0, hp - n); $('hp').style.width = (hp / INFO.hp * 100) + '%';
-  if (hp <= 0) { dead = true; $('black').style.opacity = 1; setTimeout(() => location.reload(), 2600); }
+  if (hp <= 0) { dead = true; $('black').style.opacity = 1;   // 12/9：不重来：黑 2 秒，原地醒来，血回一半，石头保留
+    setTimeout(() => { hp = INFO.hp / 2; upside = 0; $('hp').style.width = '50%'; $('black').style.opacity = 0; dead = false; }, 2000); }
 }
 
 // ---------- 墨汁 ----------
@@ -608,19 +638,22 @@ function splashInk() {
   const w = im.width*s, h = im.height*s;
   ictx.drawImage(im, (inkC.width - w) * (0.35 + Math.random()*0.3), (inkC.height - h) * (0.35 + Math.random()*0.3), w, h);
   inkC.style.opacity = 1; inkTimer = CONFIG.inkSeconds;
-  coach(ANIMAL === 'bat' ? 'shake' : 'rub');
+  GUIDE.teach(ANIMAL === 'bat' ? 'shake' : 'rub');   // 12/9：蝙蝠摇头；其他动物用鼠标擦
 }
 let wiping = false, last = null;
 addEventListener('mousedown', e => {
   if ($('letter').style.display === 'flex') { closeLetter(); return; }
-  if (inkTimer > 0) { wiping = true; last = [e.clientX, e.clientY]; }
-  else tryClick(e.clientX, e.clientY);
+  if (inkTimer <= 0) tryClick(e.clientX, e.clientY);
 });
-addEventListener('mouseup', () => { wiping = false; last = null; });
+// 12/9：鼠标滑过就擦，不用按住
+let rubbed = 0;
 addEventListener('mousemove', e => {
-  if (!wiping || inkTimer <= 0) return;
+  if (inkTimer <= 0) { last = null; return; }
+  if (!last) last = [e.clientX, e.clientY];
+  rubbed += Math.hypot(e.clientX - last[0], e.clientY - last[1]); if (rubbed > 900) GUIDE.did('rub');
+  inkTimer = Math.max(inkTimer, 1.2);
   ictx.globalCompositeOperation = 'destination-out';
-  ictx.lineWidth = 140; ictx.lineCap = 'round';
+  ictx.lineWidth = 190; ictx.lineCap = 'round';
   ictx.beginPath(); ictx.moveTo(...last); ictx.lineTo(e.clientX, e.clientY); ictx.stroke();
   last = [e.clientX, e.clientY];
 });
@@ -801,7 +834,7 @@ renderer.setAnimationLoop(() => {
     const g = b.closed.parent;
     if (!b.opened && Math.hypot(player.x - g.position.x, player.z - g.position.z) < 1.1) {
       b.opened = true; b.closed.visible = false; b.open.visible = true; shake = 0.35;
-      if (b.bomb) { splashInk(); hurt(BOMB[ANIMAL]); } else popStone(b);
+      if (b.bomb) { splashInk(); hurt(BOMB[ANIMAL]); } else if (b.stoneTex) popStone(b);
     }
   }
   if (shake > 0) shake -= dt;
@@ -814,7 +847,7 @@ renderer.setAnimationLoop(() => {
   // blood rush: the view slowly goes red and throbs with the heartbeat
   if (calm > 0) calm -= dt;
   if (!bat && calm <= 0) upside += dt;
-  if (ANIMAL === 'koala' && upside > CONFIG.rushDelay && !coachSeen.rushHint) { coachSeen.rushHint = 1; coach('mouth'); }
+  if (ANIMAL === 'koala' && upside > CONFIG.rushDelay && !coachSeen.rushHint) { coachSeen.rushHint = 1; GUIDE.teach('mouth'); }
   if (!bat && upside > CONFIG.rushDelay) hurt(RUSH[ANIMAL] * (1 + (upside - CONFIG.rushDelay) / 30) * dt);
   if (bat && hp < INFO.hp) { hp = Math.min(INFO.hp, hp + dt); $('hp').style.width = (hp / INFO.hp * 100) + '%'; }
   // rhino: 25% blurry everywhere; leaning in (or holding W) helps a lot in this dim room
