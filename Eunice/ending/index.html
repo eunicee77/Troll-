@@ -26,7 +26,7 @@ body{font:14px/1.4 -apple-system,"PingFang SC",sans-serif;color:#f3e6d2}
 #top{left:600px;top:20px;width:1200px;filter:blur(7px) contrast(.85) sepia(.3) saturate(1.1) brightness(.98) hue-rotate(-8deg)}
 #rail{left:600px;top:158px;width:1200px;height:120px;overflow:hidden;
   -webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(#000 55%,transparent 100%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent) intersect,linear-gradient(#000 55%,transparent 100%)}
-#train{position:absolute;left:0;top:14px;width:2400px;height:102px;opacity:.75;filter:blur(7px) saturate(.7) sepia(.3);transform:translateX(-1800px);animation:train 24s linear infinite}
+#train{position:absolute;left:0;top:14px;width:2400px;height:102px;opacity:.75;filter:blur(7px) saturate(.7) sepia(.3);transform:translateX(-2500px)}
 @keyframes train{0%,40%{transform:translateX(-2500px)}80%,100%{transform:translateX(1300px)}}
 
 .pc{left:0;top:0;width:1920px;height:1080px;filter:drop-shadow(2px 5px 6px rgba(60,30,10,.35))}
@@ -35,24 +35,24 @@ body{font:14px/1.4 -apple-system,"PingFang SC",sans-serif;color:#f3e6d2}
 #pc-ground{transform:rotate(-.4deg) translateY(6px);transform-origin:50% 90%;filter:blur(1.1px) drop-shadow(2px 5px 6px rgba(60,30,10,.35))}
 #bg{inset:0;width:100%;height:100%;filter:drop-shadow(0 -3px 0 #fffaf0) drop-shadow(2px 0 0 #fffaf0) drop-shadow(-2px 0 0 #fffaf0) drop-shadow(0 6px 10px rgba(60,30,10,.3))}
 #ground{left:0;top:0;width:1920px;filter:sepia(.18) brightness(1.06)}
-#sign{left:700px;top:330px;width:200px;filter:drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0) drop-shadow(0 3px 0 #fffaf0) drop-shadow(0 -3px 0 #fffaf0) drop-shadow(3px 5px 5px rgba(60,30,10,.35))}
-#longshadow{left:785px;top:872px;width:350px;height:150px;background:linear-gradient(rgba(40,18,8,.75),rgba(40,18,8,.0));clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);filter:blur(5px);mix-blend-mode:multiply;opacity:1}
+#sign{left:583px;top:393px;width:200px;filter:drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0) drop-shadow(0 3px 0 #fffaf0) drop-shadow(0 -3px 0 #fffaf0) drop-shadow(3px 5px 5px rgba(60,30,10,.35))}
+#longshadow{left:822px;top:872px;width:350px;height:150px;background:linear-gradient(rgba(40,18,8,.75),rgba(40,18,8,.0));clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);filter:blur(5px);mix-blend-mode:multiply;opacity:1}
 #bench{left:830px;top:752px;width:240px;filter:drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0) drop-shadow(0 3px 0 #fffaf0) drop-shadow(0 -3px 0 #fffaf0) drop-shadow(3px 5px 5px rgba(60,30,10,.35))}
 .shadow{left:810px;top:855px;width:280px;height:30px;border-radius:50%;background:radial-gradient(ellipse,rgba(40,22,10,.55),transparent 70%);transform:skewX(-60deg) scaleX(1.4) translateX(60px)}
-#troll{left:822px;top:606px;width:245px;transform-origin:50% 100%;animation:breathe 6.5s ease-in-out infinite;
+#troll{left:822px;top:606px;width:269px;transform-origin:50% 100%;animation:breathe 6.5s ease-in-out infinite;
   filter:sepia(.25) saturate(.95) brightness(.95) drop-shadow(3px 0 0 #fffaf0) drop-shadow(-3px 0 0 #fffaf0) drop-shadow(0 3px 0 #fffaf0) drop-shadow(0 -3px 0 #fffaf0) drop-shadow(3px 5px 5px rgba(60,30,10,.35))}
 @keyframes breathe{0%,100%{transform:scale(1,1)}45%{transform:scale(1.012,1.028)}}
 /* evening light: warm shade away from the sun, crepuscular rays fanning out from it */
-.shade{inset:0;pointer-events:none;mix-blend-mode:multiply;background:radial-gradient(ellipse 80% 85% at 60% -8%,#fff 0%,#f4dcc4 42%,#b88f74 100%);opacity:.75}
+.shade{inset:0;pointer-events:none;mix-blend-mode:multiply;background:radial-gradient(ellipse 80% 85% at 60% -8%,#fff 0%,#f4dcc4 42%,#b88f74 100%);opacity:.76}
 #bshade{left:860px;top:360px;width:1100px;height:380px;pointer-events:none;mix-blend-mode:multiply;background:radial-gradient(ellipse 55% 60% at 30% 55%,rgba(80,45,28,.42),rgba(80,45,28,.2) 55%,transparent 80%)}
-.rays{left:0;top:0;width:1920px;height:1080px;pointer-events:none;mix-blend-mode:screen;opacity:.9}
+.rays{left:0;top:0;width:1920px;height:1080px;pointer-events:none;mix-blend-mode:screen;opacity:1}
 .rays canvas{position:absolute;inset:0;width:100%;height:100%}
 #raysB{animation:shim 7s ease-in-out infinite alternate}#raysA{animation:shim 9s ease-in-out -4s infinite alternate-reverse}
 @keyframes shim{0%{opacity:.35}100%{opacity:1}}
 .glow{inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse 75% 55% at 60% 0%,rgba(255,206,130,.75),transparent 72%),linear-gradient(transparent 60%,rgba(255,170,100,.12))}
 #leaves{inset:0;width:100%;height:100%;pointer-events:none}
 #handL,#handR{bottom:-94px;width:170px;filter:sepia(.18) saturate(1.1) brightness(1.06) drop-shadow(3px 6px 6px rgba(60,30,10,.35));animation:sway 7s ease-in-out infinite alternate}
-#handL{left:540px}#handR{left:1210px;animation-delay:-2s}
+#handL{left:469px;width:235px;bottom:-184px}#handR{left:1210px;width:198px;bottom:-225px;animation-delay:-2s}   /* 12/10 换成 Eunice 画长的手臂（手的位置和大小不变） */
 @keyframes sway{to{transform:translate(6px,6px) rotate(.4deg)}}
 .vig{inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 60%,rgba(60,30,10,.3) 100%)}
 .tag{right:24px;top:20px;padding:8px 14px;border-radius:8px;background:rgba(20,12,6,.55);font-size:22px}
@@ -61,7 +61,7 @@ body{font:14px/1.4 -apple-system,"PingFang SC",sans-serif;color:#f3e6d2}
 .fibres{inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:.5;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23f)'/%3E%3C/svg%3E")}
 
-.turn{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:14px;z-index:5}
+.turn{position:absolute;right:36px;bottom:22px;display:flex;gap:14px;z-index:5}
 .turn button{font:600 26px/1 sans-serif;width:60px;height:56px;border:0;border-radius:12px;background:rgba(255,248,236,.85);color:#3a2414;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .turn button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tune-btn{position:absolute;left:24px;top:20px;z-index:6;font:600 20px/1 -apple-system,"PingFang SC",sans-serif;border:0;border-radius:10px;padding:12px 16px;background:rgba(255,248,236,.9);color:#3a2414;cursor:pointer}
@@ -94,7 +94,14 @@ body{font:14px/1.4 -apple-system,"PingFang SC",sans-serif;color:#f3e6d2}
 #again.on{opacity:1;pointer-events:auto}
 .thpos img{position:absolute;left:0;top:0;width:100%;height:auto}
 #grip{position:absolute;left:30.6%;top:13.7%;width:2px;height:2px}
-#pHand{left:0;top:0;width:250px;transform-origin:22% 2%;filter:sepia(.18) saturate(1.1) brightness(1.06) drop-shadow(3px 6px 6px rgba(60,30,10,.35));will-change:transform}
+/* 12/10 画面提示：他的小手一圈暖光、你手腕的红绳发红光，一起慢慢一呼一吸地亮 */
+.cue{position:absolute;left:0;top:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 1.2s;mix-blend-mode:screen}
+.cue.on{opacity:1}
+#cueHis{width:150px;height:150px;margin:-75px 0 0 -75px;background:radial-gradient(circle,rgba(255,226,160,.85),rgba(255,200,120,.35) 40%,transparent 70%);animation:cuePulse 2.6s ease-in-out infinite}
+#pHand.cueGlow{animation:handGlow 2.6s ease-in-out infinite .4s}
+@keyframes handGlow{0%,100%{filter:sepia(.18) saturate(1.1) brightness(1.06) drop-shadow(3px 6px 6px rgba(60,30,10,.35)) drop-shadow(0 0 2px rgba(255,90,60,0))}50%{filter:sepia(.18) saturate(1.1) brightness(1.1) drop-shadow(3px 6px 6px rgba(60,30,10,.35)) drop-shadow(0 0 16px rgba(255,90,60,.8))}}
+@keyframes cuePulse{0%,100%{transform:scale(.8);filter:brightness(.7)}50%{transform:scale(1.15);filter:brightness(1.25)}}
+#pHand{left:0;top:0;width:291px;transform-origin:20.6% .7%;filter:sepia(.18) saturate(1.1) brightness(1.06) drop-shadow(3px 6px 6px rgba(60,30,10,.35));will-change:transform}
 #troll,#bench,#sign,#longshadow{opacity:calc(1 - var(--sit,0) * 1.4)}
 #handL,#handR{opacity:calc(1 - var(--sit,0) * 1.6)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -152,6 +159,7 @@ body{font:14px/1.4 -apple-system,"PingFang SC",sans-serif;color:#f3e6d2}
   <img id="handL" src="hand-l.webp" alt="">
   <img id="handR" src="hand-r.webp" alt="">
   <img id="pHand" src="hand-r.webp" alt="" style="position:absolute;opacity:0">
+  <div id="cueHis" class="cue"></div>
   <div class="paper"></div>
   <div class="fibres"></div>
   <div class="vig"></div>
@@ -271,7 +279,7 @@ ids.forEach(q=>orig[q]=geo(q));
 orig.rays=parseFloat(getComputedStyle(rays).opacity);orig.shade=parseFloat(getComputedStyle(shade).opacity);
 const apply=(q,g)=>{const el=document.querySelector(q);el.style.left=g.left+'px';el.style.top=g.top+'px';el.style.width=g.width+'px';if(q==='#handL'||q==='#handR')el.style.bottom='auto';if(q==='.sun'){el.style.height=g.width+'px';el.style.margin=(-g.width/2)+'px'}};
 let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
-for(const q in saved){if(ids.includes(q))apply(q,saved[q])}
+for(const q in saved){if(ids.includes(q)&&q!=='#handL'&&q!=='#handR')apply(q,saved[q])}   /* 12/10 手换了新图，旧的手位置不用 */
 if(window.drawRays)drawRays();
 if(saved.rays!=null)rays.style.opacity=saved.rays;if(saved.shade!=null)shade.style.opacity=saved.shade;
 const snap=()=>{const o={};ids.forEach(q=>{const g=geo(q);o[q]={left:Math.round(g.left),top:Math.round(g.top),width:Math.round(g.width)}});
@@ -320,7 +328,7 @@ addEventListener('pointerup',()=>pan=null);
 let turnS=0,turnT=0,sitP=0,sitT=0,held=false,holdT=0,ptr=null,autoReach=false,released=false,handFade=1,nearNow=false;
 const sitEl=document.getElementById('sit'),sitMove=document.getElementById('sitmove'),tsw=document.getElementById('tsidew');
 const pHand=document.getElementById('pHand'),grip=document.getElementById('grip');
-const PW=250,PH=PW*1710/679,TIP=[.22,.02];   /* fingertip inside the hand picture */
+const PW=291,PH=PW*2248/791,TIP=[.206,.007];   /* fingertip inside the hand picture */
 let hx=1250-PW*TIP[0],hy=1300;
 const toStage=e=>{const r=st.getBoundingClientRect(),s=r.width/1920;return [(e.clientX-r.left)/s,(e.clientY-r.top)/s]};
 addEventListener('pointermove',e=>{if(sitT)ptr=toStage(e)});
@@ -372,6 +380,9 @@ let tPrev=performance.now();
   const hk=still?1:1-Math.exp(-dt*(released?.9:held?3:7));hx+=(want[0]-hx)*hk;hy+=(want[1]-hy)*hk;
   pHand.style.transform=`translate(${hx.toFixed(1)}px,${hy.toFixed(1)}px) rotate(${held?-38:-28}deg)`;
   pHand.style.opacity=(clamp((e-.2)/.5)*handFade).toFixed(3);
+  {const cueOn=!!window.__hint&&!held&&e>.95,ch=document.getElementById('cueHis');
+   ch.classList.toggle('on',cueOn&&g[0]>0);ch.style.left=g[0]+'px';ch.style.top=g[1]+'px';
+   pHand.classList.toggle('cueGlow',cueOn)}
   /* his hand glows warmly when your hand (or the mouse) comes close: that's where to go */
   const ftip=[hx+PW*TIP[0],hy+PH*TIP[1]];
   nearNow=e>.95&&!held&&g[0]>0&&g[0]<1920&&(Math.hypot(ftip[0]-g[0],ftip[1]-g[1])<170||(ptr&&Math.hypot(ptr[0]-g[0],ptr[1]-g[1])<150));
@@ -416,11 +427,13 @@ window.addEventListener('holdhand',()=>{
     const live=1-sm(3,7,s),deep=1+1.4*(1-sm(.2,2.8,s));
     ph+=dt*(2*Math.PI/5.5)*(.35+.65*live);
     window.trollBreath=1+Math.sin(ph)*.02*live*deep;
+    window.breathPh=ph;window.breathLive=live*Math.min(1.6,deep);
+    side.style.animation='none';{const b=window.trollBreath-1;side.style.transform=`scale(${(1+b*.45).toFixed(4)},${(1+b*1.4).toFixed(4)})`}
     growSide(sm(6,13.5,s)*1.15);
     if(s>13.5)released=true;
-    handFade=1-sm(14,16.5,s);
-    dark.style.opacity=(sm(8,15,s)*.18+sm(18.5,21.5,s)*.82).toFixed(3);
-    if(s>22){dark.style.pointerEvents='auto';closing();return}   /* 12/8：不要 Play again，接收尾 */
+    handFade=1-sm(13.5,15,s);   /* 12/10 石化后加快 */
+    dark.style.opacity=(sm(8,13,s)*.18+sm(14.5,16.5,s)*.82).toFixed(3);
+    if(s>17){dark.style.pointerEvents='auto';closing();return}   /* 12/8：不要 Play again，接收尾 */
     requestAnimationFrame(be)})(t0);
 });
 
@@ -455,10 +468,43 @@ for(const [k,f] of [['side','troll-side-stone.webp']]){const im=new Image();im.o
       for(let i=0;i<o.length;i+=4){const q=Math.min(1,Math.max(0,(lum(s,i)-a)/(b-a+1e-3))),f=.55+.65*q;
         let r=o[i]*f,g=o[i+1]*f,bl=o[i+2]*f;const m=(r+g+bl)/3;o[i]=r*.75+m*.25;o[i+1]=g*.75+m*.25;o[i+2]=bl*.75+m*.25;o[i+3]=s[i+3]}
       tx.putImageData(td,0,0);el.img=T};
-    stoneOf(S,sd,S.width/900*1.6*.9,stoneSrc.side={});
+    /* 12/10：石化改用 Eunice 画的 troll-side-stone.webp（上面那行已经载入），不再用纹理自动生成 */
   }catch(e){console.warn('drawings kept as they were (open the page through a local server to process new drawings)',e)}
 })();
 
+/* 12/10 听得到的呼吸 + 提示：坐到他旁边呼吸声变大 → 慢慢变弱 → 出现提示 → 握手后 BE 里呼吸停下 */
+let brN=null,satAt=0,hintShown=false;
+function brNodes(){if(brN||!ac)return brN;
+  const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+  const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=600;bp.Q.value=2.2;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1100;
+  const g=ac.createGain();g.gain.value=0;
+  src.connect(bp).connect(lp).connect(g).connect(ac.destination);src.start();
+  return brN={bp,g}}
+function brLoop(now){
+  const T=window.ENDT||{},n=brNodes(),sideEl=document.getElementById('tside'),hint=document.getElementById('beHint');
+  const sat=(window.SIT?window.SIT.e:0)>.9;if(sat&&!satAt)satAt=now;if(!sat&&!held)satAt=0;
+  const since=satAt?(now-satAt)/1000:0;
+  const weak=held?1:1-(1-(T.brMin??.35))*Math.min(1,since/(T.brWeak??14));
+  const an=sideEl.getAnimations()[0];
+  if(an&&!held)an.playbackRate=.55+.45*weak;
+  window.__bph=(window.__bph||0)+((now-(window.__blast||now))/6500)*(.55+.45*weak);window.__blast=now;
+  let env=0,inh=true;
+  if(held){const sv=Math.sin(window.breathPh||0);inh=sv>0;env=Math.pow(Math.abs(sv),1.6)*(window.breathLive||0)*weak}
+  else{const t=an&&an.currentTime!=null?((an.currentTime)%6500)/6500:window.__bph%1;inh=t<.45;const q=inh?t/.45:(t-.45)/.55;env=Math.pow(Math.sin(Math.PI*q),1.4)*(inh?1:.8)*weak}
+  const near=held?1:.25+.75*(window.SIT?window.SIT.e:0);
+  if(n){n.g.gain.setTargetAtTime(1.6*(T.brVol??1)*env*near,ac.currentTime,.12);n.bp.frequency.setTargetAtTime(inh?560:380,ac.currentTime,.25)}
+  if(!held&&since>(T.hintAt??1.5)&&!hintShown){hintShown=true;window.__hint=true;hint.classList.add('on')}
+  if(held&&hintShown)hint.classList.remove('on');
+  if(window.closingDone){if(n)n.g.gain.setTargetAtTime(0,ac.currentTime,.3);return}
+  requestAnimationFrame(brLoop)}
+requestAnimationFrame(brLoop);   /* 等整段脚本跑完再开始（ac 在后面才声明） */
+
+/* 12/10 火车：每 trainGap 秒来一辆（默认 20 秒），开过去约 10 秒 */
+{const tr=document.getElementById('train');if(tr)(function trn(){const G=(window.ENDT||{}).trainGap??20,ph=((performance.now()-(window.__T0||(window.__T0=performance.now())))/1000)%(G+10);
+  const x=ph<G?-2500:-2500+3800*((ph-G)/10);tr.style.transform=`translateX(${x.toFixed(0)}px)`;requestAnimationFrame(trn)})()}
 window.turnHead=turn;   /* the game's head tracking can call turnHead(0..1) */
 
 /* paper-layer parallax: mouse / touch / phone tilt */
@@ -483,8 +529,8 @@ function startAudio(){if(ac)return;try{ac=new (window.AudioContext||window.webki
   const lfo=ac.createOscillator();lfo.type='square';lfo.frequency.value=2.4;const lg=ac.createGain();lg.gain.value=.4;lfo.connect(lg).connect(clack.gain);
   const master=ac.createGain();master.gain.value=0;
   src.connect(lp).connect(clack).connect(master).connect(ac.destination);src.start();lfo.start();
-  setInterval(()=>{const ph=((performance.now()-T0)/1000)%24;
-    let v=0;if(ph>8&&ph<20){v=ph<13.5?(ph-8)/5.5:(20-ph)/6.5}
+  setInterval(()=>{const G=(window.ENDT||{}).trainGap??20,ph=((performance.now()-(window.__T0||(window.__T0=performance.now())))/1000)%(G+10);
+    let v=0;if(ph>G-2.5&&ph<G+11){v=ph<G+4?(ph-G+2.5)/6.5:(G+11-ph)/7}
     master.gain.setTargetAtTime(Math.max(0,v)*0.55,ac.currentTime,.3)},120);
   const tg=document.getElementById('tag');if(tg)tg.textContent='小样';}
 addEventListener('pointerdown',startAudio);addEventListener('keydown',startAudio);
@@ -515,37 +561,143 @@ addEventListener('pointerdown',startAudio);addEventListener('keydown',startAudio
 #cName{left:0;right:0;top:calc(44% + min(17.5vw,193px) + 6vh);text-align:center;color:#efe3cc;font:500 clamp(22px,2.4vw,34px)/1.45 'Cormorant Garamond',Georgia,serif;letter-spacing:.03em;transition:opacity 2.2s}
 #cName small{display:block;font-size:.8em;opacity:.8}
 </style>
+<style>
+@font-face{font-family:'Jost';src:url(../assets/fonts/Jost.ttf) format('truetype');font-weight:100 900}
+#beHint{position:fixed;left:0;right:0;bottom:10vh;z-index:90;text-align:center;color:#fff;font:500 clamp(22px,2.3vw,34px)/1.3 'Jost',system-ui,sans-serif;
+  text-shadow:0 3px 10px #000;opacity:0;transition:opacity 2.5s;pointer-events:none}
+#beHint.on{opacity:1}
+#cDraw{inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#cDraw{transform:scale(1);transition:opacity 1.5s,transform 8s ease-out}#cDraw.on{transform:scale(1.04)}
+@font-face{font-family:"Reenie Beanie";src:url(polaroid/reenie.woff2) format("woff2");font-display:block}
+#cPol{left:50%;top:50%;width:min(440px,70vw,50vh);transform:translate(-50%,-50%) rotate(-2deg);transition:opacity 1.5s}
+#cPol .card{background:#f4f0e6;padding:6% 6% 22px;position:relative;box-shadow:0 2px 0 #e2dccd,0 18px 40px rgba(0,0,0,.55),0 4px 10px rgba(0,0,0,.35)}
+#cPol .photo{position:relative;aspect-ratio:1191/1132;overflow:hidden;background:#2b2a24}
+#cPol .photo>*{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cPol .burn{background:linear-gradient(67deg,rgba(255,251,238,0) 0%,rgba(255,251,238,0) 39%,rgba(255,252,242,.259) 42%,rgba(255,252,242,.405) 45%,rgba(255,252,242,.527) 48%,rgba(255,252,242,.636) 51%,rgba(255,252,242,.737) 54%,rgba(255,252,242,.830) 57%,rgba(255,252,242,.917) 60%,rgba(255,252,242,1) 63%,rgba(255,254,249,1) 100%)}
+#cPol .burn::before{content:"";position:absolute;inset:-10% -10% -10% 45%;background:radial-gradient(60% 55% at 60% 45%,rgba(255,236,190,.5),transparent 70%);filter:blur(8px)}
+#cPol .veil{background:#3a3a31}
+#cPol .foot{height:clamp(96px,26vw,128px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding-bottom:4px}
+#cPol .wish{font-family:"Reenie Beanie",cursive;font-size:clamp(22px,6vw,28px);line-height:1;color:#34507f;opacity:.92;white-space:nowrap;transform:translate(0,-2px) rotate(-.5deg);margin-bottom:4px}
+#cPol .hand{width:78%;opacity:0;transform:translate(-6px,44px) rotate(-1.5deg)}
+#cPol .date{position:absolute;right:7%;bottom:8px;font-family:"Reenie Beanie",cursive;font-size:calc(1.22*clamp(16px,4.4vw,20px));line-height:1;color:#34507f;opacity:.9;white-space:nowrap;transform:translate(-37px,-47px) rotate(-2deg)}
+#endTune{position:fixed;right:12px;top:12px;z-index:200;width:290px;max-height:calc(100vh - 24px);overflow:auto;background:rgba(20,14,10,.94);color:#e9dfcf;border:1px solid #5a4936;border-radius:12px;padding:12px 14px;font:13px/1.4 -apple-system,Helvetica,Arial,sans-serif}
+#endTune[hidden]{display:none}#endTune h3{margin:10px 0 4px;font-size:13px;color:#d9c39c}
+#endTune label{display:grid;grid-template-columns:86px 1fr 46px;gap:6px;align-items:center;margin:3px 0}
+#endTune output{text-align:right;font-variant-numeric:tabular-nums}
+#endTune button{font:13px -apple-system,Helvetica,Arial,sans-serif;color:#f1e7d6;background:#3a2b1f;border:1px solid #8a7558;border-radius:8px;padding:8px 10px;margin:8px 6px 0 0;cursor:pointer}
+#endTune textarea{width:100%;height:70px;margin-top:8px;font:11px ui-monospace,monospace;background:#120c08;color:#e9dfcf;border:1px solid #5a4936;border-radius:6px}
+</style>
+<div id="beHint">Hold his hand. Stay with him till the end.</div>
 <div id="close">
-  <video id="cAnim" src="opening-anim.mp4" muted playsinline preload="auto"></video>
+  <img id="cDraw" src="../assets/memory/childhood-drawing.png" alt="the drawing we made together">
+  <div id="cPol"><div class="card">
+    <div class="photo"><img class="base" src="polaroid/photo.webp" alt="you and him"><div class="burn"></div><div class="veil"></div></div>
+    <div class="foot"><div class="wish">May happiness always find you</div><img class="hand" src="polaroid/hand.png" alt="Thank you for finding me."></div>
+    <div class="date">Berrylands 2009</div>
+  </div></div>
   <div id="cFlash"></div>
-  <div id="cBoard">This train terminates here.</div>
   <div id="cPan"><img src="../assets/props-1209/panorama.jpg" alt="Berrylands, panorama"></div>
   <div id="cTicket"><img src="../assets/opening/ticket.webp" alt="Advance Single, 1 Child, 2009"><div id="cChair"></div></div>
   <div id="cName">Artefact Picture Framers, Berrylands<small>2009 – <span id="cYear"></span></small></div>
 </div>
+<div id="endTune" hidden>
+  <b>结尾调节（P 开关）</b>
+  <div id="etRows"></div>
+  <button id="etGo" type="button">直接看回放</button><button id="etRst" type="button">恢复默认</button><button id="etCp" type="button">复制数值</button>
+  <textarea id="etOut" readonly></textarea>
+</div>
 <audio id="cTrain" src="../assets/audio/station-motorbike-train.m4a" preload="auto"></audio>
+<audio id="bgm" src="../assets/audio/emotional-piano-2.mp3" preload="auto"></audio>
 <script>
+/* 12/10 结尾调节：P 键开关；数值存在浏览器里，复制给 Claude 定稿 */
+const ET_ROWS=[
+ ['呼吸声',''],
+ ['brVol','音量',0,3,.05,.8],['brWeak','变弱用几秒',3,40,1,14],['brMin','最弱剩多少',0,1,.05,.35],['hintAt','几秒后出提示',.5,30,.5,1.5],
+ ['音乐',''],
+ ['trainGap','火车间隔（秒）',8,60,1,20],
+ ['bgmHold','握手时音量',0,1,.05,.3],['bgmMax','回放时音量',0,1,.05,.75],
+ ['回放',''],
+ ['r1','相遇 速度',.2,1.5,.05,.8],['r2','教说话 速度',.2,1.5,.05,.8],['r3','开店 速度',.2,1.5,.05,.8],['r4','离开 速度',.2,1.5,.05,.6],
+ ['xfade','两段之间过渡（秒）',.2,4,.1,1.6],['drawHold','童年画停（秒）',.5,10,.5,2.5],
+ ['gap','闪光前留黑（秒）',0,6,.1,1.2],['develop','拍立得显影（秒）',2,20,.5,7],['polHold','显影后停（秒）',0,10,.5,2.5],['panDur','全景平移（秒，0=不要全景）',0,24,1,6]
+];
+const ET_D={};ET_ROWS.forEach(r=>{if(r.length>2)ET_D[r[0]]=r[5]});
+window.ENDT={...ET_D};try{Object.assign(ENDT,JSON.parse(localStorage.getItem('end-tune2')||'{}'))}catch(e){}
+(function(){
+  const box=document.getElementById('etRows'),out=document.getElementById('etOut');
+  const save=()=>{out.value=JSON.stringify(ENDT);try{localStorage.setItem('end-tune2',out.value)}catch(e){}};
+  const build=()=>{box.innerHTML=ET_ROWS.map(r=>r.length<3?`<h3>${r[0]}</h3>`:`<label>${r[1]}<input type="range" id="et-${r[0]}" min="${r[2]}" max="${r[3]}" step="${r[4]}" value="${ENDT[r[0]]}"><output id="eo-${r[0]}">${ENDT[r[0]]}</output></label>`).join('');
+    ET_ROWS.forEach(r=>{if(r.length<3)return;const el=document.getElementById('et-'+r[0]);el.addEventListener('input',()=>{ENDT[r[0]]=+el.value;document.getElementById('eo-'+r[0]).textContent=el.value;save();
+      if(/^r[1-4]$/.test(r[0]))document.querySelectorAll('video.mem').forEach(v=>{if(v.dataset.n===r[0].slice(1))v.playbackRate=+el.value})})});save()};
+  build();
+  addEventListener('keydown',e=>{if(e.key==='p'||e.key==='P'){const t=document.getElementById('endTune');t.hidden=!t.hidden}});
+  document.getElementById('etGo').addEventListener('click',()=>{closing.done=false;closing()});
+  document.getElementById('etRst').addEventListener('click',()=>{Object.assign(ENDT,ET_D);build()});
+  document.getElementById('etCp').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(out.value);e.target.textContent='已复制'}catch(err){out.select();e.target.textContent='请手动复制'}setTimeout(()=>e.target.textContent='复制数值',1500)});
+  if(/[?&](montage|tune)/.test(location.search))document.getElementById('endTune').hidden=false;
+  if(/[?&]montage/.test(location.search)||location.hash==='#montage')addEventListener('load',()=>setTimeout(closing,600));
+})();
+
+
+/* 12/10 音乐：AtlasAudio · Emotional Piano 2（Pixabay）。握手时轻轻进来，回放时变大，最后淡出 */
+window.bgmTo=function(v,sec){const m=document.getElementById('bgm');if(!m)return;
+  if(m.paused){m.volume=0;m.play().catch(()=>{})}
+  const v0=m.volume,t0=performance.now();(function f(n){const p=Math.min(1,(n-t0)/(sec*1000));m.volume=Math.max(0,Math.min(1,v0+(v-v0)*p));if(p<1)requestAnimationFrame(f)})(t0)};
+/* 12/10 解锁声音：浏览器（尤其手机和嵌入页面）只允许在点击/按键那一刻开始放声音。
+   第一次点击或按键时，把所有声音先"静音播一下再停"，之后任何时候都能正常播放。 */
+window.endAC=null;
+const unlockAudio=()=>{
+  try{if(!window.endAC)window.endAC=new (window.AudioContext||window.webkitAudioContext)();window.endAC.resume()}catch(e){}
+  try{if(typeof ac!=='undefined'&&ac&&ac.state!=='running')ac.resume()}catch(e){}
+  document.querySelectorAll('audio').forEach(el=>{if(el.dataset.ok)return;el.dataset.ok=1;const m=el.muted;el.muted=true;
+    el.play().then(()=>{el.pause();el.currentTime=0;el.muted=m}).catch(()=>{el.muted=m;delete el.dataset.ok})})};
+['pointerdown','touchstart','keydown','click'].forEach(t=>addEventListener(t,unlockAudio,{capture:true}));
+window.addEventListener('holdhand',()=>bgmTo((window.ENDT||{}).bgmHold??.3,6));
+/* 12/10 BE 收尾：回忆倒着闪（离开 → 开店 → 童年画 → 教说话 → 相遇）→ 留黑 → 拍立得从左往右显影 → 车站全景 → 车票（The chair 亮）→ 店名年份 → 回开头 */
 function closing(){
-  if(closing.done)return;closing.done=true;
-  const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),on=(id,v=true)=>$(id).classList.toggle('on',v);
+  if(closing.done)return;closing.done=true;window.closingDone=true;
+  const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),on=(id,v=true)=>$(id).classList.toggle('on',v),T=window.ENDT;
   $('cYear').textContent=new Date().getFullYear();
+  let cur=null;const V={};document.querySelectorAll('#close video.mem').forEach(v=>v.remove());
+  for(const n of [1,2,3,4]){const v=document.createElement('video');v.className='mem';v.muted=true;v.playsInline=true;v.preload='auto';v.dataset.n=n;v.src='memory/memory-'+n+'.mp4';
+    v.style.cssText='inset:0;width:100%;height:100%;object-fit:contain;background:#000';$('cFlash').before(v);V[n]=v;v.load()}
+  const show=el=>{el.style.transition=`opacity ${T.xfade}s ease-in-out`;el.classList.add('on');if(cur&&cur!==el){cur.style.transition=`opacity ${T.xfade}s ease-in-out`;cur.classList.remove('on')}cur=el};
+  const playClip=async n=>{const v=V[n];
+    if(v.readyState<3)await new Promise(ok=>{v.oncanplay=ok;setTimeout(ok,2500)});const rt=()=>T['r'+n]||.8;v.playbackRate=rt();try{v.currentTime=0;await v.play()}catch(e){}v.playbackRate=rt();
+    show(v);const d=(v.duration||5)/rt();await wait(Math.max(900,d*1000-T.xfade*1000*.6))};
   (async()=>{
-    on('close');await wait(1200);
-    const v=$('cAnim');on('cAnim');try{v.currentTime=0;await v.play()}catch(e){}
-    await new Promise(r=>{v.onended=r;setTimeout(r,4500)});            /* 开业动画 3.7 秒 */
-    on('cFlash');await wait(250);on('cAnim',false);
-    const a=$('cTrain');a.currentTime=4;a.volume=1;a.play().catch(()=>{});   /* 从 4 秒开始：火车进站 */
-    on('cFlash',false);await wait(1500);
-    on('cBoard');$('cBoard').classList.add('shake');await wait(3500);
-    $('cBoard').classList.remove('shake');await wait(2500);
-    on('cBoard',false);await wait(1800);
-    { const pi=$('cPan').querySelector('img'); pi.style.transition='none'; pi.style.transform='translateX(0)'; on('cPan'); await wait(1600);   // 12/9：最后再看一眼这条街
-      pi.style.transition='transform 10s ease-in-out'; pi.style.transform=`translateX(${-(pi.offsetWidth-innerWidth)}px)`; await wait(10500); on('cPan',false); await wait(1600); }
+    bgmTo(T.bgmMax,4);
+    on('close');await wait(1500);
+    /* 回忆按时间顺序：相遇 → 教说话 → 童年画 → 开店 → 离开，两段之间慢慢叠化 */
+    for(const step of [1,2,'draw',3,4]){
+      if(step==='draw'){show($('cDraw'));await wait(T.drawHold*1000);continue}
+      await playClip(step);
+    }
+    await wait(T.xfade*400);if(cur){cur.style.transition=`opacity ${T.xfade*1.3}s`;cur.classList.remove('on');cur=null}await wait(T.xfade*1300);
+    await wait(T.gap*1000);
+    /* 相机闪光 + 咔嚓：那天拍下了这张照片 */
+    /* 12/10 咔嚓声拿掉了（不好听），只留闪光 */
+    $('cFlash').style.transition='none';on('cFlash');await wait(60);$('cFlash').style.transition='opacity 1.8s';on('cFlash',false);await wait(1200);
+    /* 拍立得 */
+    const pol=$('cPol'),base=pol.querySelector('.base'),veil=pol.querySelector('.veil'),hand=pol.querySelector('.hand');
+    const ease=t=>-(Math.cos(Math.PI*t)-1)/2;
+    const setP=p=>{const W=90,e=-5+(100+W+5)*ease(p),a=e-W,b=e-W*.5;
+      const m=`linear-gradient(90deg,transparent ${a}%,rgba(0,0,0,.35) ${b}%,#000 ${e}%)`,mh=`linear-gradient(90deg,#000 ${a}%,rgba(0,0,0,.65) ${b}%,transparent ${e}%)`;
+      veil.style.webkitMaskImage=veil.style.maskImage=m;hand.style.webkitMaskImage=hand.style.maskImage=mh;hand.style.opacity=p>0?.9:0;
+      const q=ease(p);base.style.filter=`brightness(${(.55+.45*q).toFixed(3)}) saturate(${(.35+.65*q).toFixed(3)}) blur(${(1.2*(1-q)).toFixed(2)}px)`};
+    setP(0);on('cPol');await wait(800);
+    await new Promise(r=>{const t0=performance.now(),D=T.develop*1000;(function st(n){const p=Math.min(1,(n-t0)/D);setP(p);p<1?requestAnimationFrame(st):r()})(t0)});
+    await wait(T.polHold*1000);on('cPol',false);await wait(1600);
+    /* 车站全景 + 火车声 */
+    const a=$('cTrain');a.currentTime=4;a.volume=1;a.play().catch(()=>{});bgmTo(T.bgmMax*.55,2);   /* 火车声保留，音乐让一让 */
+    if(T.panDur>0){ const pi=$('cPan').querySelector('img'); pi.style.transition='none'; pi.style.transform='translateX(0)'; on('cPan'); await wait(1600);
+      pi.style.transition=`transform ${T.panDur}s ease-in-out`; pi.style.transform=`translateX(${-(pi.offsetWidth-innerWidth)}px)`; await wait(T.panDur*1000+500); on('cPan',false); await wait(1600); }
     on('cTicket');await wait(2200);on('cChair');await wait(2600);
     on('cName');await wait(7000);
+    bgmTo(0,5);
     for(let k=10;k>=0;k--){a.volume=k/10;await wait(120)}
     on('cTicket',false);on('cName',false);await wait(2500);
-    location.href='../index.html';                                       /* 停一下，自动回开头 */
+    if(!/[?&](montage|tune)/.test(location.search))location.href='../index.html';
   })();
 }
 </script>

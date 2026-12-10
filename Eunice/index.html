@@ -77,7 +77,7 @@ canvas.rain{position:absolute;inset:0;pointer-events:none;}
 @keyframes bob{50%{transform:translateY(10px)}}
 #banner{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;position:absolute;left:300px;right:0;top:110px;text-align:center;color:#fff;font-size:64px;text-shadow:0 3px 10px #000;opacity:0;transform:translateY(20px);transition:all .8s;pointer-events:none;}
 #banner.show{opacity:1;transform:none;}
-#banner small{display:block;font-size:28px;margin-top:6px;opacity:.85}
+#banner small{display:block;font-size:40px;margin-top:14px;opacity:1}
 #btns{position:absolute;left:300px;right:0;top:290px;display:flex;gap:24px;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s;}
 #btns.show{opacity:1;pointer-events:auto;}
 #btns button{font:inherit;font-size:34px;padding:12px 38px;border-radius:40px;border:2px solid #fff;background:rgba(0,0,0,.5);color:#fff;cursor:pointer;}
@@ -396,7 +396,7 @@ function becomeAnimal(S){
   $('h3').classList.remove('show');
   later(()=>$('hand').classList.add('down'),OT.s3_handDown);
   later(()=>{blip('chime');$('paws').src=FLOW.ANIMALS[S.id].paws;$('paws').classList.add('up');},OT.s3_paws);
-  later(()=>{$('banner').innerHTML=`The underpass turns you into ${/^[aeiou]/i.test(S.name)?'an':'a'} ${S.name.toLowerCase()}.`;$('banner').classList.add('show');},OT.s3_banner);
+  later(()=>{$('banner').innerHTML=`The underpass turns you into ${/^[aeiou]/i.test(S.name)?'an':'a'} ${S.name.toLowerCase()}.<small>Go in and find the stones.</small>`;   /* 12/10：找石头的指示放在变身大字下面 */$('banner').classList.add('show');},OT.s3_banner);
   later(()=>$('btns').classList.add('show'),OT.s3_btns);
 }
 window.__peel=id=>{if(chosen)return;const S=STICKERS.find(x=>x.id===id)||STICKERS[2];chosen=S;becomeAnimal(S);};   // 12/9：调节面板试播用（假装撕下贴纸）
@@ -411,7 +411,7 @@ window.__go=go;
 go(1);
 }
 </script>
-<div id="think"><svg viewBox="0 0 460 260" aria-hidden="true"><path d="M70 40C120 8 330 6 395 34c52 22 60 92 30 130-34 42-130 48-195 46-12 0-22 10-26 30-6-20-14-30-28-32-70-6-130-18-150-62C10 110 22 70 70 40z" fill="#a9a6d6"/></svg><div class="txt">Is that a sticker?<br>Can I peel it off?</div></div>
+<div id="think"><svg viewBox="0 0 460 260" aria-hidden="true"><path d="M70 40C120 8 330 6 395 34c52 22 60 92 30 130-34 42-130 48-195 46-12 0-22 10-26 30-6-20-14-30-28-32-70-6-130-18-150-62C10 110 22 70 70 40z" fill="#a9a6d6"/></svg><div class="txt">What are these animal stickers on the wall?<br>Can I peel them off?</div></div>
 <div id="clipBig"><img src="assets/props-1208/clipping-wooden-platforms.png" alt=""></div>
 <script>
 // 12/9：椅背上的旧剪报：点一下放大，再点一下关掉

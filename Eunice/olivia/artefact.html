@@ -131,6 +131,8 @@ const CONFIG = {
   flyUp: 0.9,          // 飞：每按一次升高多少米
   turnSpeed: 1.6,
   reach: 2.0,
+  brownieLine: 'He wanted to see you. One last time.',   // 12/10：石头找齐后 Brownie 在门口替 troll 说的话
+  brownieTalkDist: 2.4,   // 走到离它多近它开口（米）
   cameraAfterStones: 5, // 石头全部找完以后，Brownie 把门边的相机拿来给你（在那之前只能借来看看，放下就回到桌上）
   // ---- 夕阳灯光（B：整间屋子暖橙色、雾蒙蒙）----
   haze: 0xc08a5c,                // 雾的颜色（暖橙）
@@ -633,7 +635,7 @@ window.__answer = () => boxes.map((b, i) => b.stone ? i : -1).filter(i => i >= 0
 
 // ---------- 提示、捡石头、开门 ----------
 function toast(msg, ms = 2400) { const el = $('toast'); el.textContent = msg; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, ms); }
-let stonesGot = 0, doorOpen = false, leaving = false, doorHint = 0;
+let stonesGot = 0, doorOpen = false, leaving = false, doorHint = 0, doorUnlocked = false;   // 12/10：doorUnlocked = Brownie 在门口说完话以后
 function gotStone(tex) {
   stonesGot++; GUIDE.got(stonesGot, tex && tex.image && tex.image.src); $('stones').textContent = `Stones ${stonesGot} / ${TOTAL}`; snd.chime();
   const mem = MEMORY.stone(stonesGot >= TOTAL, T.stone_special.image.src);   // 12/8：前 4 块 Just a stone.；第 5 块 → 拼图 6 → The kid… is me.
@@ -756,12 +758,8 @@ const brownie = {
   },
   appear() {
     const t = clock.elapsedTime;
-    if (doorOpen && hasCamera && !this.byeDone) {   // 你已经拿着相机了：它跑到门口看着你走
-      const [cx, cz] = this.corner(); this.x = cx; this.z = cz; this.exit = this.corner(); this.state = 'bye'; this.act = 0; this.fade = 0; bG.visible = true; return;
-    }
-    if (!hasCamera && window.__camGroup && stonesGot >= CONFIG.cameraAfterStones) {   // 这一次不关箱子：去把那件 2008 年没人取的相机拿来给你
-      const cg = window.__camGroup.position; this.x = cg.x + 1.6; this.z = cg.z + 1.0;   // 就从相机桌子旁边出来，不让你等
-      this.exit = this.corner(); this.state = 'fetch'; this.fade = 0; bG.visible = true; return;
+    if (doorOpen && !this.waitDone) {   // 12/10：石头找齐了：它不再关箱子，跑到门口站着等你（不再递相机）
+      const [cx, cz] = this.corner(); this.x = cx; this.z = cz; this.exit = this.corner(); this.state = 'doorwait'; this.act = 0; this.fade = 0; bG.visible = true; return;
     }
     // 优先关：离你最远、开得最久的
     const open = boxes.filter(b => b.opened).map(b => { const p = boxPos(b); return {b, score: Math.hypot(p.x - player.x, p.z - player.z) + (t - b.openedAt) * 0.15}; });
@@ -781,7 +779,7 @@ const brownie = {
   },
   click() {
     if (this.state === 'offer') { bCam.visible = false; takeCamera(false); this.state = 'leave'; this.exit = this.corner(); return; }
-    if (this.state === 'away' || this.state === 'gift' || this.state === 'fetch') return;
+    if (this.state === 'away' || this.state === 'gift' || this.state === 'fetch' || this.state === 'doorwait') return;   // 12/10：门口等你时不收叶子
     if (leaves <= 0) { toast(KOALA ? 'You have no leaves left to give him.' : 'He glares at you. Maybe he would like a present…'); return; }
     leaves--; leafRow(); bLeaf.visible = true; this.state = 'gift'; snd.giggle();
     toast('He takes the leaf and hurries off.', 3200);
@@ -789,7 +787,7 @@ const brownie = {
   update(dt) {
     const t = clock.elapsedTime;
     if (this.state === 'away') {
-      if (doorOpen && (hasCamera ? this.byeDone : !window.__camGroup)) return;
+      if (doorOpen && this.waitDone) return;
       this.next -= dt;
       if (!this.swept && this.next <= CONFIG.brownieSweep) { this.swept = true; const [cx, cz] = this.corner(); snd.sweep(cx, cz); }
       if (this.next <= 0) this.appear();
@@ -806,7 +804,7 @@ const brownie = {
       moving = false; this.act += dt;
       if (this.act > 0.25 && this.targets[0] && this.targets[0].opened) {
         closeBox(this.targets[0]);
-        if (this.firstClose) { this.firstClose = false; toast('Snap! Somebody just closed a box.', 2600); }
+        if (this.firstClose) { this.firstClose = false; toast('Snap! Somebody just closed a box. (There\'s a poster about him on the wall.)', 3400); }
       }
       if (this.act > 0.45) { this.targets.shift(); this.state = this.targets.length ? 'walk' : 'leave'; }
     } else if (this.state === 'leave') {
@@ -820,9 +818,18 @@ const brownie = {
         bCam.visible = true; this.state = 'offer'; snd.giggle();
         toast('Someone is coming…', 3600);
       }
-    } else if (this.state === 'bye') {
-      if (this.act === 0 && this.goTo(DOOR_X + 1.0, -Dz + 1.3, dt)) { this.act = 0.001; snd.giggle(); }
-      if (this.act > 0) { moving = false; this.act += dt; if (this.act > 3) { this.byeDone = true; this.state = 'leave'; } }
+    } else if (this.state === 'doorwait') {   // 12/10：站在门边等你走过来，替他说一句话，然后让开、开门
+      const dx0 = DOOR_X + 0.85, dz0 = -Dz + 1.25;
+      if (this.act === 0 && this.goTo(dx0, dz0, dt)) { this.act = 0.001; snd.giggle(); }
+      if (this.act > 0) {
+        moving = false; this.act += dt;
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion); bMesh.scale.x = ((player.x - this.x) * right.x + (player.z - this.z) * right.z) < 0 ? -1 : 1;   // 面朝你
+        if (!this.spoke && Math.hypot(player.x - this.x, player.z - this.z) < CONFIG.brownieTalkDist) {
+          this.spoke = true;
+          const line = CONFIG.brownieLine, said = window.MEMORY ? MEMORY.say(line, { pitch: 1.35, hold: 2600 }) : (toast(line, 4200), new Promise(r => setTimeout(r, 4200)));
+          Promise.resolve(said).then(() => { doorUnlocked = true; openDoor(); this.waitDone = true; this.state = 'leave'; this.exit = this.corner(); });
+        }
+      }
     } else if (this.state === 'offer') {   // 走到你面前，捧着相机等你接
       const fx = player.x - Math.sin(player.yaw) * 1.25, fz = player.z - Math.cos(player.yaw) * 1.25;
       const tx = THREE.MathUtils.clamp(fx, -W + 0.4, W - 0.4), tz = THREE.MathUtils.clamp(fz, -Dz + 0.4, Dz - 0.4);
@@ -838,7 +845,7 @@ const brownie = {
         this.state = 'away'; this.next = CONFIG.giftPause; this.swept = false; bG.visible = false; return;
       }
     }
-    if (this.fade < 0) { this.state = 'away'; this.next = doorOpen && (!hasCamera || !this.byeDone) ? 2.5 : this.gap(); this.swept = false; bG.visible = false; return; }
+    if (this.fade < 0) { this.state = 'away'; this.next = doorOpen && !this.waitDone ? 1.5 : this.gap(); this.swept = false; bG.visible = false; return; }
     // 走路：一蹦一蹦；关箱子：往前一扑
     const hop = moving ? Math.abs(Math.sin(t * 11)) * 0.07 : 0, squash = this.state === 'close' ? 1 - 0.18 * Math.sin(Math.min(1, this.act / 0.45) * Math.PI) : 1;
     bG.position.set(this.x, hop, this.z);
@@ -905,6 +912,7 @@ GUIDE.teach({ rhino: 'charge', owl: 'fly', bat: 'clap' }[ANIMAL]); if (ANIMAL ==
 PINS.init(THREE, scene, camera);
 PINS.add({ cap: 'A bench near the station.', src: 'props-1209/art-1-bench.png', w: 0.95, x: W - 0.04, y: 1.45, z: -0.7, ry: -Math.PI / 2 });
 PINS.add({ cap: 'The words on the bench.', src: 'props-1209/art-2-plaque.png', w: 0.95, x: W - 0.04, y: 2.05, z: -0.7, ry: -Math.PI / 2 });
+PINS.add({ cap: 'Who keeps closing the boxes?', src: 'props-1210/brownie-poster.png', w: 0.72, x: W - 0.04, y: 1.5, z: 0.9, ry: -Math.PI / 2, glow: true });   // 12/10：Brownie 的说明海报
 PINS.add({ cap: 'A framing order from 2009.', src: 'props-1208/framing-order-slip.png', w: 0.6, x: W - 0.04, y: 1.45, z: -1.75, ry: -Math.PI / 2, glow: true });   // 12/8：统一的说明卡片
 let hang = false, leaves = 0;   // 叶子：之后从考拉房间带过来；现在测试按 L
 let hp = CONFIG.hp, hunger = CONFIG.hungerStart, stunT = 0, stunGain = 0, walkT = 0, closeT = 0, hungryHint = 0;
@@ -927,7 +935,7 @@ const HH = (() => {
   const box = document.createElement('div'); box.id = 'humanHands';
   setTimeout(() => box.animate([{ filter: 'none' }, { filter: 'drop-shadow(0 0 16px rgba(255,70,55,.95)) drop-shadow(0 0 4px rgba(255,90,70,.9))' }, { filter: 'none' }], { duration: 1500, iterations: 3, easing: 'ease-in-out' }), 1200);   // 12/9 晚：变回人手，红绳亮三下
   box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .8s';
-  box.innerHTML = '<img src="../ending/hand-l.webp" alt="" style="position:absolute;left:21.5vw;bottom:-17.8vh;height:54vh"><img src="../ending/hand-r.webp" alt="" style="position:absolute;left:64.1vw;bottom:-13vh;height:51vh">';   // 12/8 她调好的位置
+  box.innerHTML = '<img src="../ending/hand-l.webp" alt="" style="position:absolute;left:calc(21.5vw - 8.96vh);bottom:-29.7vh;height:65.9vh"><img src="../ending/hand-r.webp" alt="" style="position:absolute;left:64.1vw;bottom:-29.05vh;height:67.05vh">';   // 12/8 她调好的位置
   document.body.appendChild(box);
   return { box };
 })();
@@ -1060,7 +1068,7 @@ renderer.setAnimationLoop(() => {
   const want = mv * spd;
   vel += (want - vel) * Math.min(1, dt * (Math.abs(want) > Math.abs(vel) ? ACCEL : DECEL));
   if (!mv && Math.abs(vel) < 0.02) vel = 0;
-  const inDoor = x => doorOpen && hasCamera && Math.abs(x - DOOR_X) < DOOR_W / 2 - 0.15;   // 拿到相机才能出门
+  const inDoor = x => doorUnlocked && Math.abs(x - DOOR_X) < DOOR_W / 2 - 0.15;   // 12/10：Brownie 说完话才能出门
   let nx = player.x - Math.sin(walkYaw) * vel * dt, nz = player.z - Math.cos(walkYaw) * vel * dt;
   nx = THREE.MathUtils.clamp(nx, -W + 0.4, W - 0.4); nz = THREE.MathUtils.clamp(nz, inDoor(nx) ? -Dz - 0.6 : -Dz + 0.4, Dz - 0.4);
   if (flyY > 0.8) { player.x = nx; player.z = nz; unstick = null; }
@@ -1079,7 +1087,7 @@ renderer.setAnimationLoop(() => {
   flyY += (c.flyLevel * CONFIG.flyUp - flyY) * Math.min(1, dt * 3);
   if (player.z < -Dz + 1.2 && Math.abs(player.x - DOOR_X) < DOOR_W && t > doorHint) {
     if (!doorOpen) { toast(`The door won't open. Find all ${TOTAL} stones.`); doorHint = t + 4; }
-    else if (!hasCamera) { toast('The door is still closed. Wait… someone wants to give you something before you go.'); doorHint = t + 4; }
+    else if (!doorUnlocked) { toast('Someone is standing by the door…'); doorHint = t + 4; }
   }
 
   brownie.update(dt);
@@ -1091,11 +1099,11 @@ renderer.setAnimationLoop(() => {
   motes(dt);
 
   // 门：集齐石头、并且从 Brownie 手里接过相机以后，才往外推开；走出去就是街上
-  if (doorOpen && hasCamera) {
+  if (doorUnlocked) {
     doorPivot.rotation.y = Math.min(1.6, doorPivot.rotation.y + dt * 1.2);   // 往外推开
     if (!leaving && player.z < -Dz + 0.1) { leaving = true; $('fade').style.background = '#fff3dc'; $('fade').style.opacity = 1;
       setTimeout(() => { if (ROOM.rooms.length > 1) { FLOW.next(ROOM); return; } const f = $('fade'); f.style.cssText += ';display:flex;align-items:center;justify-content:center;color:#5a3e2b;font:italic 26px Georgia,serif;text-align:center;padding:20px';
-        if (!hasCamera) giveCamera(); setCam(false); f.innerHTML = '<img src="' + T.camera.image.src + '" style="height:120px;display:block;margin:0 auto 14px">You step out onto Chiltern Drive with the old camera.<br>The troll is sitting on a chair by the door.<br>' + (photos.length ? '<div style="display:flex;gap:10px;justify-content:center;margin:16px 0">' + photos.slice(-5).map(u => '<img src="' + u + '" style="height:90px;border:5px solid #fff;border-bottom-width:14px;box-shadow:0 2px 8px #0006">').join('') + '</div>' : '') + '<span style="font:14px system-ui;opacity:.7">(test page: refresh to play again)</span>'; }, 900); }
+        setCam(false); f.innerHTML = '<img src="' + T.camera.image.src + '" style="height:120px;display:block;margin:0 auto 14px">You step out onto Chiltern Drive with the old camera.<br>The troll is sitting on a chair by the door.<br>' + (photos.length ? '<div style="display:flex;gap:10px;justify-content:center;margin:16px 0">' + photos.slice(-5).map(u => '<img src="' + u + '" style="height:90px;border:5px solid #fff;border-bottom-width:14px;box-shadow:0 2px 8px #0006">').join('') + '</div>' : '') + '<span style="font:14px system-ui;opacity:.7">(test page: refresh to play again)</span>'; }, 900); }
   }
 
   const lid = closeT > 0 ? Math.sin(Math.min(1, (CONFIG.sleepyClose - closeT) / CONFIG.sleepyClose) * Math.PI) * 50 : 0;
