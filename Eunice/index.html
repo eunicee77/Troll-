@@ -101,8 +101,8 @@ body.test #tools{display:flex}
 @font-face{font-family:'Jost';src:url(assets/fonts/Jost.ttf) format('truetype');font-weight:100 900}
 #think{position:fixed;right:3vw;bottom:5vh;z-index:70;width:min(460px,40vw);opacity:0;transform:translateY(10px);transition:opacity .8s,transform .8s;pointer-events:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.4))}
 #think.on{opacity:1;transform:none}
-#think svg{display:block;width:100%}
-#think .txt{position:absolute;left:8%;right:8%;top:8%;bottom:26%;display:flex;align-items:center;justify-content:center;text-align:center;color:#242040;font:500 clamp(16px,1.6vw,24px)/1.3 'Jost',system-ui,sans-serif}
+#think svg{display:block;width:100%;aspect-ratio:460/205}
+#think .txt{position:absolute;left:8%;right:8%;top:8%;bottom:26%;display:flex;align-items:center;justify-content:center;text-align:center;color:#242040;font:500 clamp(12px,1.1vw,17px)/1.25 'Jost',system-ui,sans-serif}
 #banner{font-family:'Jost',system-ui,sans-serif!important;font-weight:500!important}
 #pickOne{display:none!important}
 #steps.lit{z-index:9}#steps.lit svg.on{opacity:1}
@@ -171,7 +171,7 @@ window.OT_DEFAULT={
  s2_left:500,s2_bar:2050,s2_right:4550,s2_announce:5350,s2_line1:2050,s2_line2:3300,s2_steps:5850,s2_stepMs:560,s2_exit:500,
  s3_hello:900,s3_echoGap:450,s3_echoEnd:1800,s3_tease1:1200,s3_teaseEvery:3400,s3_bubbleAfterClip:600,
  s3_handDown:300,s3_paws:1000,s3_banner:1400,s3_btns:2200,
- b_width:457,b_vw:23,b_right:40,b_bottom:25,b_font:26
+ b_width:560,b_vw:28,b_right:37.5,b_bottom:25,b_font:21
 };
 window.OT=Object.assign({},OT_DEFAULT);(()=>{try{const d=JSON.parse(localStorage.getItem('troll-opening-tune')||'{}');for(const k in d)if(k in OT_DEFAULT)OT[k]=+d[k]}catch(e){}})();
 </script>
@@ -411,7 +411,7 @@ window.__go=go;
 go(1);
 }
 </script>
-<div id="think"><svg viewBox="0 0 460 260" aria-hidden="true"><path d="M70 40C120 8 330 6 395 34c52 22 60 92 30 130-34 42-130 48-195 46-12 0-22 10-26 30-6-20-14-30-28-32-70-6-130-18-150-62C10 110 22 70 70 40z" fill="#a9a6d6"/></svg><div class="txt">What are these animal stickers on the wall?<br>Can I peel them off?</div></div>
+<div id="think"><svg viewBox="0 0 460 260" preserveAspectRatio="none" aria-hidden="true"><path d="M70 40C120 8 330 6 395 34c52 22 60 92 30 130-34 42-130 48-195 46-12 0-22 10-26 30-6-20-14-30-28-32-70-6-130-18-150-62C10 110 22 70 70 40z" fill="#a9a6d6"/></svg><div class="txt">What are these animal stickers<br>on the wall? Can I peel them off?</div></div>
 <div id="clipBig"><img src="assets/props-1208/clipping-wooden-platforms.png" alt=""></div>
 <script>
 // 12/9：椅背上的旧剪报：点一下放大，再点一下关掉
