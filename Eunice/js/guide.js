@@ -119,7 +119,7 @@
   try { (JSON.parse(sessionStorage.getItem(KEY)) || []).forEach(k => learned.add(k)); } catch (e) {}
   const saveLearned = () => { try { sessionStorage.setItem(KEY, JSON.stringify([...learned])); } catch (e) {} };
   // 这个房间用得到的动作才放小图标（墨水只在蝙蝠房，回声考拉房用不到，叶子只在考拉房）
-  const useful = k => !((k === 'shake' || k === 'rub') && ROOMID !== 'bat') && !(k === 'clap' && ROOMID === 'koala') && !((k === 'pick' || k === 'leaf') && ROOMID !== 'koala')
+  const useful = k => !((k === 'shake' || k === 'rub') && ROOMID !== 'bat') && !(k === 'shake' && A !== 'bat') && !(k === 'rub' && A === 'bat')   /* 12/11：只有蝙蝠摇头，其他动物用鼠标擦 */ && !(k === 'clap' && ROOMID === 'koala') && !((k === 'pick' || k === 'leaf') && ROOMID !== 'koala')
     && !(k === 'mouth' && A !== 'koala') && !((k === 'charge' || k === 'lean') && A !== 'rhino') && !(k === 'fly' && A !== 'owl' && A !== 'bat') && !(k === 'clap' && A !== 'bat');
   function build() {
     stEl = document.createElement('div'); stEl.id = 'gSt'; document.body.appendChild(stEl); drawStones();
@@ -170,6 +170,7 @@
     const [t, s] = TXT[k]; return ANIM[k] + `<h2>${t}</h2>` + (s ? `<small>${s}</small>` : '');
   }
   function teach(k) {
+    if (k === 'shake' && A !== 'bat') k = 'rub'; else if (k === 'rub' && A === 'bat') k = 'shake';   // 12/11
     if (k && !big) { setTimeout(() => teach(k), 300); return; }
     if (!k || learned.has(k) || want === k || queue.includes(k)) return;
     if (blocked()) { setTimeout(() => teach(k), 700); return; }   // 等说明卡片 / 房间名 / 拼图关掉
@@ -193,6 +194,7 @@
     }
     if (want === 'pick' && k === 'leafpick') k = 'pick';
     if (!k || !TXT[k]) return;
+    if ((k === 'shake' && A !== 'bat') || (k === 'rub' && A === 'bat')) return;   // 12/11：别的动物摇头 / 按 Q 不算「擦墨水」
     if (k !== want) { if (!learned.has(k) && !queue.includes(k)) { learned.add(k); saveLearned(); if (useful(k)) addMini(k); } return; }
     learned.add(k); saveLearned(); want = null;
     const r = icRow.getBoundingClientRect(), x = r.right + 40 - innerWidth / 2, y = r.top + 40 - innerHeight * 0.46;
@@ -203,6 +205,7 @@
   }
   function addMini(k) {
     if (!icRow || icRow.querySelector(`[data-k="${k}"]`)) return;
+    if (!useful(k)) return;
     if ((k === 'rub' && icRow.querySelector('[data-k="shake"]')) || (k === 'shake' && icRow.querySelector('[data-k="rub"]'))) return;
     if (k === 'mouth' && icRow.querySelector('[data-k="leaf"]')) return;   // 考拉：吃叶子只留一个图标
     if (k === 'leaf') { const m = icRow.querySelector('[data-k="mouth"]'); if (m) m.remove(); }
